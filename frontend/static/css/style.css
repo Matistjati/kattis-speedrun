@@ -152,14 +152,17 @@ table td, table th {
 }
 
 /* Submission tables: short columns stay on one line; only the problem slug
-   may wrap (at a word boundary, or mid-word if a single slug is too long). */
+   may wrap, and it breaks mid-slug only when the table would overflow. */
 .submission-table td, .submission-table th {
     white-space: nowrap;
+    padding: 8px;
 }
 
+/* `anywhere` (not break-word) so the column can actually shrink and the table
+   fits its panel instead of scrolling sideways. */
 .submission-table .col-wrap {
     white-space: normal;
-    overflow-wrap: break-word;
+    overflow-wrap: anywhere;
 }
 
 .submission-table .col-num {
