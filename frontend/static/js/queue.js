@@ -1,5 +1,28 @@
 import { connectSocket } from './socketio.js';
 
+const VERDICT_ABBR = {
+    'Accepted': 'AC',
+    'Wrong Answer': 'WA',
+    'Time Limit Exceeded': 'TLE',
+    'Run Time Error': 'RTE',
+    'Memory Limit Exceeded': 'MLE',
+    'Output Limit Exceeded': 'OLE',
+    'Compile Error': 'CE',
+    'Judge Error': 'JE',
+    'Illegal Function': 'IF',
+};
+
+// Difficulty as a coloured badge, using Kattis' easy/medium/hard bands.
+const difficultyCell = (d) => {
+    const tier = d < 2.8 ? 'easy' : d < 5.5 ? 'medium' : 'hard';
+    return `<td class="col-num"><span class="diff-badge diff-${tier}">${Number(d).toFixed(1)}</span></td>`;
+};
+
+// Short verdict code, with the full name on hover.
+const verdictCell = (verdict) => VERDICT_ABBR[verdict]
+    ? `<td title="${verdict}">${VERDICT_ABBR[verdict]}</td>`
+    : `<td>${verdict}</td>`;
+
 const socket = connectSocket([
         ['queue_data', (data) => {
             let queue_element = document.getElementById('waiting-submissions');
@@ -10,11 +33,11 @@ const socket = connectSocket([
             data["pending"].forEach(element => {
                 const submission = document.createElement('tr');
                 submission.innerHTML = `
-                    <td>${element.problem_difficulty}</td>
-                    <td>${element.problem_shortname}</td>
+                    ${difficultyCell(element.problem_difficulty)}
+                    <td class="col-wrap">${element.problem_shortname}</td>
                     <td>${element.user_name}</td>
-                    <td class="col-time">${element.submitted_at}</td>
-                    <td>${element.status}</td>
+                    <td>${element.submitted_at}</td>
+                    ${verdictCell(element.status)}
                 `;
                 queue_element.appendChild(submission);
             });
@@ -25,13 +48,13 @@ const socket = connectSocket([
                     ? `<a href="${element.kattis_url}" target="_blank" rel="noopener">${element.problem_shortname}</a>`
                     : element.problem_shortname;
                 submission.innerHTML = `
-                    <td>${element.problem_difficulty}</td>
-                    <td>${problem_cell}</td>
+                    ${difficultyCell(element.problem_difficulty)}
+                    <td class="col-wrap">${problem_cell}</td>
                     <td>${element.user_name}</td>
-                    <td class="col-time">${element.submitted_at}</td>
-                    <td>${element.verdict}</td>
-                    <td>${element.score}</td>
-                    <td>${element.run_time}</td>
+                    <td>${element.submitted_at}</td>
+                    ${verdictCell(element.verdict)}
+                    <td class="col-num">${element.score}</td>
+                    <td class="col-num">${element.run_time}</td>
                 `;
                 if (element.score == 100) submission.className = 'verdict-success';
                 else if (element.score == 0) submission.className = 'verdict-failure';

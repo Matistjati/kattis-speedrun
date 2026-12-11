@@ -9,7 +9,7 @@ STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
 def _local_time(dt):
     """Submission times are stored naive-UTC; render them in Stockholm time."""
-    return dt.replace(tzinfo=timezone.utc).astimezone(STOCKHOLM).strftime("%H:%M:%S")
+    return dt.replace(tzinfo=timezone.utc).astimezone(STOCKHOLM).strftime("%H:%M")
 
 def get_queue_emission_data():
     data = {

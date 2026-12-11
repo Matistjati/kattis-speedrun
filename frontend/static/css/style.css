@@ -151,14 +151,20 @@ table td, table th {
     border-bottom: 1px solid var(--border);
 }
 
-/* Submission tables: let long problem slugs / usernames wrap rather than
-   forcing the table wider than the page. */
+/* Submission tables: short columns stay on one line; only the problem slug
+   may wrap (at a word boundary, or mid-word if a single slug is too long). */
 .submission-table td, .submission-table th {
-    overflow-wrap: anywhere;
+    white-space: nowrap;
 }
 
-.submission-table .col-time {
-    white-space: nowrap;
+.submission-table .col-wrap {
+    white-space: normal;
+    overflow-wrap: break-word;
+}
+
+.submission-table .col-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
 }
 
 table th {
@@ -171,6 +177,22 @@ table th {
 table tbody tr:nth-child(even) { background-color: #fafafb; }
 table tbody tr:hover { background-color: #fff7e0; }
 table tbody tr:last-child td { border-bottom: none; }
+
+/* Difficulty badges (Kattis bands: <2.8 easy, <5.5 medium, else hard) */
+.diff-badge {
+    display: inline-block;
+    min-width: 2.4em;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.4;
+    text-align: center;
+    color: #fff;
+}
+.diff-easy   { background-color: #1e7d1e; }
+.diff-medium { background-color: #e6b000; color: #2b2b2b; }
+.diff-hard   { background-color: #c8260e; }
 
 /* ── Verdict rows (classes set in queue.js) ─────────── */
 .verdict-success td { background-color: var(--success-pale); }
