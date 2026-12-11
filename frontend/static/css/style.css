@@ -384,8 +384,8 @@ form[action="/login"] .form-control { flex: 1; }
 }
 
 .lock-in-streamer {
-    right: 368px;
-    bottom: 208px;
+    right: 1072px;
+    bottom: 120px;
 }
 
 /* ── Flash messages ─────────────────────────────────── */
