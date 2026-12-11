@@ -191,7 +191,7 @@ table tbody tr:last-child td { border-bottom: none; }
     color: #fff;
 }
 .diff-easy   { background-color: #1e7d1e; }
-.diff-medium { background-color: #e6b000; color: #2b2b2b; }
+.diff-medium { background-color: #facc15; color: #3a2c00; }
 .diff-hard   { background-color: #c8260e; }
 
 /* ── Verdict rows (classes set in queue.js) ─────────── */
