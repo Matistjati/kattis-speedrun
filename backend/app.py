@@ -118,26 +118,13 @@ def create_app():
         db.session.commit()
         print(f"{speedrun.name} ends at {end}")
 
-    @app.cli.command('reset_pin')
-    @click.argument('username')
-    def reset_pin(username):
-        """Forget a user's PIN; the next login with the name picks a new one."""
-        user = User.query.filter_by(username=username).first()
-        if user is None:
-            raise click.ClickException(f"no user called {username!r}")
-        user.pin_hash = None
-        db.session.commit()
-        print(f"PIN of {username} reset")
-
     return app
 
 app = create_app()
 
 @login_manager.user_loader
 def load_user(user_id):
-    user = User.query.get(int(user_id))
-    # Sessions from before there were PINs have to log in again and pick one.
-    return user if user and user.pin_hash else None
+    return User.query.get(int(user_id))
 
 @app.route('/')
 def index():

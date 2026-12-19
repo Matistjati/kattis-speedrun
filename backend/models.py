@@ -31,8 +31,6 @@ class User(UserMixin, db.Model):
     __tablename__ = 'user'
     id            = db.Column(db.Integer, primary_key=True)
     username      = db.Column(db.String(64), unique=True, nullable=False)
-    # Set the first time someone logs in with the name.
-    pin_hash      = db.Column(db.String(256))
     last_login = db.Column(db.DateTime, nullable=True)
 
 

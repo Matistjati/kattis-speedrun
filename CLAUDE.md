@@ -4,7 +4,7 @@ Guidance for working in this repository.
 
 ## What this is
 
-A live "Kattis speedrun" contest app: users log in with a username and a PIN, submit
+A live "Kattis speedrun" contest app: users log in with just a username, submit
 solutions to [Kattis](https://open.kattis.com) problems, and a background worker relays
 each submission to Kattis, records the verdict, and broadcasts an updated queue +
 leaderboard to all connected clients over WebSocket.
@@ -29,7 +29,6 @@ python3.12 backend/app.py         # serves on 0.0.0.0:5000 (debug reloader on)
   Add `--end "2026-12-20 18:00"` (Stockholm time) for a countdown.
 - `flask set_end "2026-12-20 18:00"` (or `none`) changes the live one's end. After it,
   `/submit` refuses; what is already queued still gets judged.
-- `flask reset_pin NAME` when someone forgot theirs; the next login picks a new one.
 - `flask upgrade_db` migrates an older DB to the current schema (backs it up
   first, no-op if already current). `deploy.sh` runs it on every deploy.
 - **Kattis auth:** submissions require `~/.kattisrc` (the `[user]` token + `[kattis]`
@@ -75,7 +74,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `backend/app.py` — app factory (`create_app`), blueprint registration, `/` and
   `/debug/db` routes, the SocketIO handlers, `init_db` CLI command, and
   `load_secret_key()` (see gotchas). Starts the judging thread.
-- `backend/models.py` — `User` (username + PIN hash), `Submission` (belongs to a
+- `backend/models.py` — `User` (username-only, no password), `Submission` (belongs to a
   `SpeedRun`), `SpeedRun`, the `Status` enum, and `current_speedrun()` (highest id).
   Anything live (queue, leaderboard, shortest unsolved) must filter on its id.
 - `backend/scoring.py` — `Standings(speedrun)` replays the submissions in order: leaderboard,
@@ -83,7 +82,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `backend/migrate.py` — `upgrade_db()`, the schema migration.
 - `backend/import_speedrun.py` — imports an old speedrun from another `app.db` as history
   (stop the service first; see its docstring).
-- `backend/login/` — `login.py` (username + PIN; the first login with a name sets its PIN),
+- `backend/login/` — `login.py` (username-only, auto-creates the account on first login),
   `logout.py`.
 - `backend/model/`
   - `submit_route.py` — `/submit`: accepts the code textarea **or** uploaded files
@@ -139,8 +138,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `SECRET_KEY` is persisted to `instance/secret_key` (via `load_secret_key`, overridable
   with the `SECRET_KEY` env var) so a reload/restart doesn't invalidate everyone's session
   cookie. Don't go back to a per-start random key.
-- Accounts have a PIN (hashed, at least 4 characters), set by the first login with the name.
-  Users from before PINs have none, and their old sessions are not accepted.
+- Login is **username-only** on purpose — there are no passwords and no `/register`. First
+  login with a new username auto-creates the account.
 - Scoring follows Kattis (`Submission.points`): an accepted submission is worth the
   difficulty of the highest breakpoint its score reaches, or the plain difficulty when the
   problem has none. Each problem counts once per speedrun, and all its points go to the last
@@ -151,7 +150,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - Editing `.py` files trips the Werkzeug reloader (brief restart); editing templates /
   CSS / JS is hot (no restart). Prefer the hot path for live tweaks — the app runs live.
 - A standalone CLI submitter lives at `~/temp/openkattis/submit.py` (outside the repo):
-  logs in via `requests.Session` (needs to send `pin` too since PINs were added), then multipart-uploads file(s) to
+  logs in username-only via `requests.Session`, then multipart-uploads file(s) to
   `/submit`, inferring shortname/language from filenames. Needs the
   `ngrok-skip-browser-warning` header against the ngrok URL.
 - `instance/app.db` and `instance/secret_key` are gitignored.

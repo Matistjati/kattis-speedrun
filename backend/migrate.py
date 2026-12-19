@@ -29,13 +29,18 @@ def _add_shared_points(conn, live_run):
     return "Added Kattis breakpoints and shared points."
 
 
-def _add_pins_and_times(conn):
-    conn.execute('ALTER TABLE "user" ADD COLUMN pin_hash VARCHAR(256)')
+def _add_times(conn):
     conn.execute("ALTER TABLE speedrun ADD COLUMN ends_at DATETIME")
     conn.execute("ALTER TABLE speedrun ADD COLUMN next_token_at DATETIME")
     # Replaced by next_token_at
     conn.execute("ALTER TABLE speedrun DROP COLUMN time_till_next_submission_token")
-    return "Added PINs, end times and token times."
+    return "Added end times and token times."
+
+
+def _drop_pins(conn):
+    """PINs were tried for an hour in December 2026."""
+    conn.execute('ALTER TABLE "user" DROP COLUMN pin_hash')
+    return "Dropped PINs."
 
 
 def upgrade_db(path):
@@ -48,8 +53,9 @@ def upgrade_db(path):
     try:
         columns = _columns(conn, 'submission')
         single_run = 'speedrun_id' not in columns
+        has_times = 'ends_at' in _columns(conn, 'speedrun')
         has_pins = 'pin_hash' in _columns(conn, 'user')
-        if not single_run and 'breakpoints' in columns and has_pins:
+        if not single_run and 'breakpoints' in columns and has_times and not has_pins:
             return "Database is already up to date."
 
         backup_path = f"{path}.bak-{datetime.now():%Y%m%d-%H%M%S}"
@@ -64,8 +70,10 @@ def upgrade_db(path):
                 done.append(_add_speedruns(conn))
             if 'breakpoints' not in columns:
                 done.append(_add_shared_points(conn, live_run=not single_run))
-            if not has_pins:
-                done.append(_add_pins_and_times(conn))
+            if not has_times:
+                done.append(_add_times(conn))
+            if has_pins:
+                done.append(_drop_pins(conn))
             conn.execute("COMMIT")
         except BaseException:
             conn.execute("ROLLBACK")

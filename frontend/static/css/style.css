@@ -282,13 +282,11 @@ textarea {
 form[action="/login"] {
     display: flex;
     gap: 10px;
-    max-width: 560px;
-    flex-wrap: wrap;
+    max-width: 420px;
     margin-top: 16px;
 }
 
-form[action="/login"] .form-control { flex: 1 1 160px; min-width: 0; }
-.login-help { margin-top: 12px; }
+form[action="/login"] .form-control { flex: 1; }
 
 /* ── Home page ──────────────────────────────────────── */
 .home-links {
