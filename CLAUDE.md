@@ -113,9 +113,18 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     a `message` after 3 tries, or at once if no file has a known extension. When Kattis
     itself is down it just waits. Queued submissions to a problem with no points left become
     `ALREADY_SOLVED` without being sent (`/submit` refuses them up front). Doesn't contact Kattis while `next_token_at` is ahead.
+  - `compile_check.py` — tests submissions here before they cost a token: compiles them (or
+    checks the syntax) with Kattis' versions and flags, and runs Python on the statement's
+    samples, where only a crash counts, not a wrong answer. Runs in locked-down Docker
+    containers (images: `compilers/setup.sh`, run by `deploy.sh`), one at a time, also while
+    there is no token. Fails open: no Docker, no image, a timeout or anything unclear, and
+    Kattis decides. A stopped submission has `details.stopped_here` and a "Send to Kattis
+    anyway" button, which queues a copy with `details.skip_check`. Keep the versions in step
+    with https://open.kattis.com/languages. After changing it, replay accepted submissions
+    through `run()`: none may be stopped.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
-    (multi-file keeps real filenames so Kattis detects the main file/language; textarea
-    uses `SUFFIX_MAP`, incl. Rust `.rs`), then calls `submit.submit()`.
+    (uploads keep their filenames so Kattis detects the main file/language; pasted code is
+    `solution` + `SUFFIX_MAP`, or the class name for Java), then calls `submit.submit()`.
 - `backend/data_emit/queue_data.py` — builds the `queue_data` payload (pending, judged
   with `kattis_url`, leaderboard, token refresh) and emits it over SocketIO. Submission
   times are stored naive-UTC and rendered in `Europe/Stockholm` (DST-aware) by

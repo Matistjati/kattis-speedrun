@@ -4,7 +4,6 @@ import json
 import re
 import tempfile
 from datetime import datetime, timedelta
-from tempfile import NamedTemporaryFile
 
 from backend.data_emit.queue_data import emit_update_queue
 from backend.extensions import socketio
@@ -45,43 +44,33 @@ def uploaded_files(submission: Submission):
     return None
 
 
-def write_submission_files(submission: Submission):
-    """Materialise a submission to files on disk for Kattis.
-
-    Supports two storage formats in ``source_code``:
-      * a JSON list ``[{"name": ..., "content": ...}, ...]`` for one or more
-        uploaded files (filenames preserved so Kattis can detect the main file
-        and the language), and
-      * a plain source blob from the code textarea (single file, named by the
-        selected language's suffix).
-
-    Returns the list of file paths to submit.
-    """
+def submission_files(submission: Submission):
+    """[(name, contents)] of a submission, which is either an upload (the names are
+    kept, so Kattis can tell the main file and the language) or code from the textarea."""
     uploaded = uploaded_files(submission)
     if uploaded:
-        tmpdir = tempfile.mkdtemp(prefix='kattis-sub-')
-        paths = []
-        for entry in uploaded:
-            name = os.path.basename(entry.get('name') or 'file')
-            path = os.path.join(tmpdir, name)
-            with open(path, 'w', encoding='utf-8') as fh:
-                fh.write(entry.get('content', ''))
-            paths.append(path)
-        return paths
+        return [(os.path.basename(entry.get('name') or 'file'), entry.get('content', '')) for entry in uploaded]
 
-    suffix = SUFFIX_MAP.get(submission.language, '.txt')
+    name = 'solution'
     if submission.language == 'Java':
         # The file has to be called what the public class is.
-        name = re.search(r'\bpublic\s+(?:final\s+)?class\s+(\w+)', submission.source_code) \
+        match = re.search(r'\bpublic\s+(?:final\s+)?class\s+(\w+)', submission.source_code) \
             or re.search(r'\bclass\s+(\w+)', submission.source_code)
-        path = os.path.join(tempfile.mkdtemp(prefix='kattis-sub-'), (name.group(1) if name else 'Main') + suffix)
-        with open(path, 'w', encoding='utf-8') as fh:
-            fh.write(submission.source_code)
-        return [path]
-    with NamedTemporaryFile(suffix=suffix, delete=False) as temp_file:
-        temp_file.write(submission.source_code.encode('utf-8'))
-        temp_file.flush()
-    return [temp_file.name]
+        name = match.group(1) if match else 'Main'
+    # Browsers send pasted lines with \r\n, which Bash for one can't read.
+    return [(name + SUFFIX_MAP.get(submission.language, '.txt'), submission.source_code.replace('\r\n', '\n'))]
+
+
+def write_submission_files(submission: Submission):
+    """Writes them to disk for Kattis. Returns the paths."""
+    directory = tempfile.mkdtemp(prefix='kattis-sub-')
+    paths = []
+    for name, content in submission_files(submission):
+        path = os.path.join(directory, name)
+        with open(path, 'w', encoding='utf-8', newline='') as f:
+            f.write(content)
+        paths.append(path)
+    return paths
 
 
 def submit_to_kattis(submission: Submission):

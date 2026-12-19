@@ -5,6 +5,7 @@
 
 {% block content %}
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<div id="problem-warnings" role="status">{% include '_problem_warnings.html' %}</div>
 <div class="problem-page">
 <h1>{{ name }}</h1>
 

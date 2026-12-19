@@ -67,6 +67,27 @@ def team_status(speedrun):
     return status
 
 
+def team_warnings(submissions, status):
+    """What to know before spending time on a problem: [sentence]. Takes the newest
+    submission first, as in show_problem()."""
+    warnings = []
+    if status and status['state'] == 'solved':
+        return [f"Already solved by {status['user']}. Another submission gives no points."]
+    waiting = [s for s in submissions if s['waiting']]
+    for s in reversed(waiting):
+        place = f"#{s['place']} in the queue" if s['place'] else 'being judged right now'
+        warnings.append(f"{s['user']} already submitted this, it's {place}.")
+    if status and status['state'] == 'partial':
+        warnings.append(f"{status['user']} already got {status['points']:.1f} of the {status['of']:.1f} points.")
+    failed = {}
+    for s in submissions:
+        if s['failed']:
+            failed.setdefault(s['user'], s['verdict'])
+    if failed:
+        warnings.append('Already tried by ' + ', '.join(f'{user} ({verdict})' for user, verdict in failed.items()) + '.')
+    return warnings
+
+
 def _cache():
     return os.path.join(current_app.instance_path, 'statements')
 
@@ -110,6 +131,8 @@ def show_problem(shortname):
             'result': row_result(s),
             'score': s.score,
             'place': count_ahead(s) + 1 if s.status == Status.WAITING else None,
+            'waiting': not s.judged,
+            'failed': s.judged and s.status not in (Status.ACCEPTED, Status.ERROR, Status.ALREADY_SOLVED),
         }
         for s in Submission.query
         .filter(Submission.speedrun_id == speedrun.id, Submission.problem_shortname == shortname)
@@ -117,8 +140,9 @@ def show_problem(shortname):
         .order_by(Submission.id.desc())
     ]
     status = team_status(speedrun).get(shortname)
+    warnings = team_warnings(submissions, status)
     if request.args.get('fragment'):
-        return render_template('_problem_team.html', submissions=submissions, status=status)
+        return render_template('_problem_team.html', submissions=submissions, status=status, warnings=warnings)
 
     problem = all_problems().get(shortname)
     statement = error = None
@@ -141,7 +165,7 @@ def show_problem(shortname):
         'problem.html', shortname=shortname, problem=problem, statement=statement, error=error,
         name=(statement or {}).get('title') or (problem or {}).get('name') or shortname,
         difficulty=(statement or {}).get('difficulty') or (problem or {}).get('difficulty'),
-        submissions=submissions, status=status)
+        submissions=submissions, status=status, warnings=warnings)
 
 
 @problems.route('/problems/<shortname>/file/<path:name>', methods=['GET'])

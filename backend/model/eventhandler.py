@@ -5,6 +5,7 @@ import submit
 from sqlalchemy.orm import defer
 
 from backend.models import get_full_solve, get_top_submission, Status, Submission, db, current_speedrun
+from backend.model.compile_check import Checker
 from backend.model.make_submission import submit_to_kattis
 from backend.data_emit.queue_data import emit_update_queue
 
@@ -19,6 +20,7 @@ class EventHandler:
         self.failures = {}   # submission id -> number of failed tries
         self.retry_at = {}   # submission id -> time.time() of the next try
         self.paused_until = 0
+        self.checker = Checker(app)
 
     def run(self):
         while True:
@@ -44,6 +46,9 @@ class EventHandler:
             return
 
         id = submission.id
+        if submission.submission_id is None and not self.checker.check(id):
+            emit_update_queue()
+            return
         print(f"Judging submission {id} for problem {submission.problem_shortname} by user {submission.user_id}")
         submission.status = Status.RUNNING
         db.session.commit()

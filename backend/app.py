@@ -188,6 +188,7 @@ def get_queue_data():
 
 def start_judging_thread():
     print("[main] Starting queue runner")
+    threading.Thread(target=app.queue.checker.loop, daemon=True).start()
     queue_runner = threading.Thread(target=app.queue.run, daemon=True)
     queue_runner.start()
 

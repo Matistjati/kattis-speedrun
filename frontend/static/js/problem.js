@@ -9,7 +9,11 @@ connectSocket([['queue_data', async () => {
     refreshOpenResult();
     try {
         const response = await fetch(team.dataset.url);
-        if (response.ok) team.innerHTML = await response.text();
+        if (!response.ok) return;
+        team.innerHTML = await response.text();
+        const warnings = document.getElementById('problem-warnings');
+        const latest = team.querySelector('template.warnings').innerHTML;
+        if (warnings.innerHTML.trim() !== latest.trim()) warnings.innerHTML = latest;
     } catch { /* the next update tries again */ }
 }], ['submission_progress', showProgress]]);
 

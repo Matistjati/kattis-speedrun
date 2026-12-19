@@ -5,7 +5,7 @@
 #   ssh -A po 'cd ~/dev/kattis-speedrun && ./deploy.sh'
 #
 # Pulls the latest committed code from origin/master, installs any new
-# dependencies into the venv, upgrades the DB schema if it is outdated (after
+# dependencies into the venv and compiler images (compilers/), upgrades the DB schema if it is outdated (after
 # backing it up next to itself), and restarts the systemd service. The live DB
 # (instance/) and Kattis token (.kattisrc) are gitignored, so they are never
 # touched by the pull.
@@ -17,6 +17,9 @@ git pull --ff-only origin master
 
 echo "[deploy] syncing dependencies..."
 ./venv/bin/pip install -q -r requirements.txt
+
+echo "[deploy] getting the compilers that are missing..."
+./compilers/setup.sh || echo "[deploy] some are missing; submissions in those languages go to Kattis untested"
 
 echo "[deploy] stopping service, upgrading the DB schema, starting again..."
 sudo systemctl stop kattis-speedrun

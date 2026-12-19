@@ -567,7 +567,7 @@ main.wide { max-width: 1360px; }
 .problem-page { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; column-gap: 40px; }
 .problem-page h1 { grid-column: 1; }
 .problem-statement { grid-column: 1; grid-row: 2; }
-.problem-side { grid-column: 2; grid-row: 1 / span 2; display: grid; align-content: start; gap: 24px; }
+.problem-side { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
 .problem-side h2 { margin: 0 0 10px; }
 .problem-side table { margin: 8px 0 0; }
 .problem-side p { margin: 0; }
@@ -598,9 +598,15 @@ main.wide { max-width: 1360px; }
 .problembody .itshape, .problembody .it { font-style: italic; }
 .problembody .sampleinteractionread, .problembody .sampleinteractionwrite { width: 80%; margin: 0 0 6px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; background: #fafafb; }
 .problembody .sampleinteractionwrite { margin-left: 20%; background: #eef4fd; }
-.sample-box { position: relative; margin: 0; }
+/* Input and output side by side, equally high. */
+.problembody table.sample:has(.sample-box), .problembody table.sample:has(.sample-box) tbody { display: block; }
+.problembody table.sample:has(.sample-box) tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.problembody table.sample td:has(.sample-box) { display: flex; }
+.sample-box { position: relative; flex: 1; display: flex; flex-direction: column; min-width: 0; margin: 0; }
 .sample-box .copy-code { position: absolute; top: 6px; right: 6px; }
-.sample-box pre { padding-right: 76px; min-height: 42px; }
+.sample-box pre { flex: 1; padding-right: 76px; min-height: 42px; }
+
+.send-anyway { margin: 0 0 20px; }
 
 /* ── Controls above the problem list ────────────────── */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }

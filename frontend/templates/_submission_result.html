@@ -25,6 +25,9 @@
     </div>
 
     {% if s.message %}<p class="result-message">{{ s.message }}</p>{% endif %}
+    {% if stopped_here and current_user.is_authenticated %}
+    <form method="post" class="send-anyway" action="{{ url_for('submission_result.send_anyway', submission_id=s.id) }}"><button>Send to Kattis anyway</button></form>
+    {% endif %}
 
     {% if tests %}
     <h3>Test cases</h3>
@@ -41,6 +44,7 @@
     <p class="result-progress">
         <span class="spinner" aria-hidden="true"></span>
         {% if s.status.name == 'RUNNING' %}{{ 'Kattis is judging it' if s.submission_id else 'Sending it to Kattis' }}
+        {% elif checking %}Testing it here before it goes to Kattis
         {% elif ahead %}In the queue, {{ ahead }} ahead of it
         {% else %}Next in the queue{% endif %}
         {% if token_at %}<span class="token-wait" data-at="{{ token_at }}"></span>{% endif %}
@@ -56,7 +60,7 @@
     {% endif %}
 
     {% if hints %}
-    <h3>Debugging hints</h3>
+    {% if not stopped_here %}<h3>Debugging hints</h3>{% endif %}
     {% if hints.general %}
     <ul class="hints">
         {% for hint in hints.general %}<li>{{ hint }}</li>{% endfor %}
