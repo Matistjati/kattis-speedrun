@@ -446,6 +446,10 @@ form[action="/login"] .form-control { flex: 1; }
 /* Otherwise any `display` above wins over the hidden attribute. */
 [hidden] { display: none !important; }
 
+/* The samples of a submission. */
+.tile-success { background: var(--success-pale); border-color: transparent; }
+.tile-failure { background: var(--error-pale); border-color: transparent; }
+.tile-success small, .tile-failure small { color: var(--text); }
 a.tile { color: inherit; text-decoration: none; }
 a.tile:hover { border-color: var(--link); }
 .tile-label { font-size: 13px; color: var(--muted); }

@@ -118,6 +118,9 @@ def submit_to_kattis(submission: Submission):
     submission.status = get_status_name_from_value(verdict)
     submission.run_time = cpu_time
     submission.score = score
+    # What we found out ourselves, see compile_check.py, stays.
+    samples = json.loads(submission.details or '{}').get('samples')
+    details = {**({'samples': samples} if samples else {}), **(details or {})}
     submission.details = json.dumps(details) if details else None
     submission.judged = True
     db.session.add(submission)

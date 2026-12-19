@@ -35,6 +35,7 @@ MAX_SHOWN = 20_000        # characters of a text on the submission's page
 COMPILE_ERROR = 3
 CRASHED = 4
 MISMATCH = 5   # only of run()
+PASSED = 0
 
 # Python has no compiler of its own on that page, but Kattis does check the syntax.
 PYTHON_SYNTAX = r'''
@@ -117,10 +118,14 @@ exit 0
 '''
 
 
+def is_interactive(html):
+    return bool(re.search('interacti(ve|on)', html, re.I))
+
+
 def samples_of(html):
     """The samples of a statement: [(input, output)], [] for interactive problems. The
     output is None if there is no text to compare with."""
-    if not html or re.search('interacti(ve|on)', html, re.I):
+    if not html or is_interactive(html):
         return []
     samples = []
     for table in fromstring(f'<div>{html}</div>').xpath('//table[contains(concat(" ", @class, " "), " sample ")]'):
@@ -171,8 +176,9 @@ def _sample_results(output):
 
 def run(language, files, samples=()):
     """Returns (COMPILE_ERROR, compiler output), (CRASHED, (sample number, exit code,
-    error output)), (MISMATCH, [(sample number, output)]), or None when nothing is wrong
-    or nothing can be said. samples: as from samples_of()."""
+    error output)), (MISMATCH, ([(sample number, output)], number of samples run)),
+    (PASSED, number of samples run), or None when nothing can be said. It doesn't
+    run them all if one takes too long. samples: as from samples_of()."""
     if language not in COMPILERS:
         return None
     image, error, endings, command, execute = COMPILERS[language]
@@ -222,7 +228,7 @@ def run(language, files, samples=()):
         decimals = has_decimals(samples)
         wrong = [(number, text) for number, _, text in results
                  if samples[number - 1][1] is not None and not same_output(text, samples[number - 1][1], decimals)]
-        return (MISMATCH, wrong) if wrong else None
+        return (MISMATCH, (wrong, len(results))) if wrong else (PASSED, len(results))
     print(f'[check] {language}: no answer, exit {done.returncode}: {(output or done.stderr.decode("utf-8", "replace"))[-300:]!r}')
     return None
 
@@ -279,21 +285,40 @@ class Checker:
         if details and json.loads(details).get('skip_check'):
             return True
         samples = []
+        not_run = None if language in COMPILERS else f"can't run {language} here"
         if language in COMPILERS:
             try:
-                samples = samples_of(statements.get_statement(os.path.join(self.app.instance_path, 'statements'), shortname)['html'])
+                html = statements.get_statement(os.path.join(self.app.instance_path, 'statements'), shortname)['html'] or ''
+                samples = samples_of(html)
+                if not samples:
+                    not_run = 'interactive problem' if is_interactive(html) else 'no samples found'
             except (statements.NotFound, statements.Unavailable) as exc:
                 print(f'[check] no samples for {shortname}: {exc}')
+                not_run = "couldn't get the samples"
         start = time.time()
-        result = run(language, files, samples)
-        print(f'[check] {id} ({language}, {len(samples)} samples) took {time.time() - start:.1f} s: {result[0] if result else "fine"}')
-        if result is None:
-            return True
+        kind, output = run(language, files, samples) or (None, None)
+        print(f'[check] {id} ({language}, {len(samples)} samples) took {time.time() - start:.1f} s: {kind or "fine"}')
 
         submission = db.session.get(Submission, id)
         if submission.judged:   # meanwhile, as already solved
             return False
-        kind, output = result
+        # For the submission's page: {'of', and 'passed' or 'crashed'}, or {'not_run': why}.
+        summary = {'of': len(samples)}
+        if kind == COMPILE_ERROR:
+            summary = {'not_run': "didn't compile"}
+        elif not_run or kind is None:
+            summary = {'not_run': not_run or "couldn't test it here"}
+        elif kind == CRASHED:
+            summary['crashed'] = output[0]
+        else:
+            wrong, ran = ([], output) if kind == PASSED else output
+            summary['passed'] = ran - len(wrong)
+            if ran < len(samples):
+                summary['slow'] = ran + 1
+        if kind in (None, PASSED):
+            submission.details = json.dumps({'samples': summary})
+            db.session.commit()
+            return True
         if kind == COMPILE_ERROR:
             submission.status = Status.COMPILE_ERROR
             submission.message = "Didn't compile here, so it wasn't sent to Kattis."
@@ -308,20 +333,20 @@ class Checker:
                 {'title': f'Error output, exit code {code}{reason}', 'text': output},
             ]}]
         else:
-            numbers = ', '.join(str(number) for number, _ in output)
+            numbers = ', '.join(str(number) for number, _ in wrong)
             submission.status = Status.SAMPLE_MISMATCH
-            submission.message = (f"Doesn't match sample {'output' if len(output) == 1 else 'outputs'} {numbers}, so it wasn't sent to "
+            submission.message = (f"Doesn't match sample {'output' if len(wrong) == 1 else 'outputs'} {numbers}, so it wasn't sent to "
                                   'Kattis. If the problem allows several answers, send it anyway.')[:256]
-            cases = [{'title': f'Sample {number}' if len(output) > 1 else None, 'sections': [
+            cases = [{'title': f'Sample {number}' if len(wrong) > 1 else None, 'sections': [
                 {'title': f'Sample input {number}', 'text': samples[number - 1][0]},
                 {'title': 'Your output', 'text': text},
                 {'title': 'Sample output', 'text': samples[number - 1][1]},
-            ]} for number, text in output]
+            ]} for number, text in wrong]
         for case in cases:
             for section in case['sections']:
                 if len(section['text']) > MAX_SHOWN:
                     section['text'] = section['text'][:MAX_SHOWN] + '\n[...]'
-        submission.details = json.dumps({'stopped_here': True, 'hints': {'general': [], 'cases': cases}})
+        submission.details = json.dumps({'stopped_here': True, 'samples': summary, 'hints': {'general': [], 'cases': cases}})
         submission.score = 0
         submission.run_time = -1
         submission.judged = True

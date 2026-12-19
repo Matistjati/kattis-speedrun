@@ -10,10 +10,14 @@
     <p class="muted">{{ s.user.username }} · {{ time }} · {{ s.language }}</p>
 
     <div class="tiles">
+        {% if samples %}
+        {% set value, explanation, kind = samples %}
+        <div class="tile {{ 'tile-' ~ kind if kind }}"><span class="tile-label">Samples</span><span class="tile-value">{{ value }} <small>{{ explanation }}</small></span></div>
+        {% endif %}
         {% if points is not none and sent %}
         <div class="tile"><span class="tile-label">Points</span><span class="tile-value">{{ '%.1f' % points }} <small>of {{ '%.1f' % s.problem_difficulty }}</small></span></div>
         {% endif %}
-        {% if s.score is not none %}
+        {% if s.score is not none and sent %}
         <div class="tile"><span class="tile-label">Score</span><span class="tile-value">{{ '%g' % s.score }}</span></div>
         {% endif %}
         {% if s.run_time is not none and s.run_time >= 0 %}
@@ -44,7 +48,7 @@
     <p class="result-progress">
         <span class="spinner" aria-hidden="true"></span>
         {% if s.status.name == 'RUNNING' %}{{ 'Kattis is judging it' if s.submission_id else 'Sending it to Kattis' }}
-        {% elif checking %}Testing it here before it goes to Kattis
+        {% elif checking %}Running the samples here before it goes to Kattis
         {% elif ahead %}In the queue, {{ ahead }} ahead of it
         {% else %}Next in the queue{% endif %}
         {% if token_at %}<span class="token-wait" data-at="{{ token_at }}"></span>{% endif %}

@@ -19,6 +19,28 @@ def _source_files(submission):
     return [(submission.problem_shortname + SUFFIX_MAP.get(submission.language, '.txt'), submission.source_code)]
 
 
+def _samples_tile(samples, checking):
+    """(value, explanation, 'success', 'failure' or None) of what running the samples here
+    gave, or None for submissions from before that. samples: see compile_check.py."""
+    if checking:
+        return 'Running…', 'here, before it goes to Kattis', None
+    if not samples:
+        return None
+    anyway = ', sent anyway' if samples.get('anyway') else ''
+    if 'of' not in samples:
+        return 'Not run', samples.get('not_run', 'sent anyway'), None
+    if 'crashed' in samples:
+        return '✗ Crashed', f"on sample {samples['crashed']}{anyway}", 'failure'
+    passed, of = samples['passed'], samples['of']
+    if passed == of:
+        return f'✓ {passed} of {of}', 'passed', 'success'
+    failed = samples.get('slow', of + 1) - 1 - passed
+    slow = f", sample {samples['slow']} was too slow here" if 'slow' in samples else ''
+    if not failed:
+        return f'{passed} of {of}', f'passed{slow}', None
+    return f'✗ {passed} of {of}', f'passed{slow}{anyway}', 'failure'
+
+
 @submission_result.route('/submission/<int:submission_id>', methods=['GET'])
 def show(submission_id):
     """One submission's result. With ?fragment=1 only the part that goes in the
@@ -37,6 +59,7 @@ def show(submission_id):
     if any(section['title'] == 'Compiler output' for case in hints.get('cases', []) for section in case['sections']):
         feedback = None   # it's the same
     template = '_submission_result.html' if request.args.get('fragment') else 'submission_result.html'
+    checking = not details.get('skip_check') and current_app.queue.checker.is_waiting(submission)
     return render_template(
         template,
         s=submission,
@@ -51,7 +74,8 @@ def show(submission_id):
         has_hints=bool(hints or feedback),
         sent=submission.status != Status.ALREADY_SOLVED and not details.get('stopped_here'),
         stopped_here=details.get('stopped_here'),
-        checking=current_app.queue.checker.is_waiting(submission),
+        checking=checking,
+        samples=_samples_tile(details.get('samples'), checking),
         kattis_url=kattis_url(submission),
         ahead=count_ahead(submission) if submission.status == Status.WAITING else None,
         token_at=epoch_ms(submission.speedrun.next_token_at) if submission.status == Status.WAITING else None,
@@ -79,7 +103,7 @@ def send_anyway(submission_id):
     elif solve:
         error = f'{submission.problem_shortname} is already solved by {solve.user.username}.'
     else:
-        submission.details = json.dumps({'skip_check': True})
+        submission.details = json.dumps({'skip_check': True, 'samples': {**details.get('samples', {}), 'anyway': True}})
         submission.status = Status.WAITING
         submission.message = submission.score = submission.run_time = None
         submission.judged = False
