@@ -1,17 +1,18 @@
 import { connectSocket } from './socketio.js';
+import {
+    difficultyCell, element, lengthCell, levelOf, loadProblems, nameCell, plain, ratioCell, scrollingRows,
+    solutionCell, statusUpdates,
+} from './problem_list.js';
 
 // The problem list. All problems are loaded once and searched here, so every
 // keystroke shows at once. The filters are kept in the address.
 
 const form = document.getElementById('problem-filter');
-const body = document.querySelector('#problem-table tbody');
 const count = document.getElementById('problem-count');
-const CHUNK = 60;   // rows added at a time while scrolling
 
 let status = JSON.parse(document.getElementById('team-status').textContent);
 let problems = [];
 let found = [];
-let shown = 0;
 let sort = 'name';
 let descending = false;
 
@@ -33,29 +34,11 @@ const STATUS = {
     solved: (s) => s === 'solved',
 };
 
-const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-const levelOf = (d) => (d < 2.8 ? 'easy' : d < 5.5 ? 'medium' : 'hard');
-
-function element(tag, text, className) {
-    const result = document.createElement(tag);
-    if (text !== undefined) result.textContent = text;
-    if (className) result.className = className;
-    return result;
-}
-
 function row(p) {
     const s = status[p.shortname];
     const tr = element('tr');
     if (s?.state === 'solved') tr.className = 'verdict-success';
     if (s?.state === 'partial') tr.className = 'verdict-partial';
-
-    const name = element('td', undefined, 'col-wrap');
-    const link = element('a', p.name);
-    link.href = `/problems/${p.shortname}`;
-    name.append(link);
-
-    const difficulty = element('td', undefined, 'col-num');
-    difficulty.append(element('span', p.difficulty, `diff-badge diff-${levelOf(p.max)}`));
 
     const state = element('td');
     if (s?.id) {
@@ -67,20 +50,11 @@ function row(p) {
         state.append(s ? (s.state === 'queued' ? 'In the queue' : 'Tried') : element('span', '–', 'muted'));
     }
 
-    const solution = element('td', undefined, 'col-num');
-    if (p.bytes === null) solution.append('–');
-    else solution.append(`${p.bytes} bytes `, element('span', p.language, 'muted'));
-    solution.title = solution.textContent;
-
-    tr.append(name, difficulty, state, element('td', `${p.length} chars`, 'col-num'), solution,
-        element('td', p.ratio === null ? '–' : p.ratio.toFixed(3), 'col-num'));
+    tr.append(nameCell(p), difficultyCell(p), state, lengthCell(p), solutionCell(p), ratioCell(p.ratio));
     return tr;
 }
 
-function showMore() {
-    body.append(...found.slice(shown, shown + CHUNK).map(row));
-    shown = Math.min(found.length, shown + CHUNK);
-}
+const show = scrollingRows(document.querySelector('#problem-table tbody'), document.getElementById('more'), row);
 
 function filters() {
     const data = new FormData(form);
@@ -95,7 +69,7 @@ function filters() {
     };
 }
 
-function update() {
+function update(keepPlace = false) {
     const f = filters();
     const counts = Object.fromEntries(Object.keys(STATUS).map((key) => [key, 0]));
     found = [];
@@ -127,9 +101,7 @@ function update() {
         return sign * (x - y) || a.rank - b.rank;
     });
 
-    body.replaceChildren();
-    shown = 0;
-    showMore();
+    show(found, keepPlace);
     count.textContent = found.length ? `${found.length} problem${found.length === 1 ? '' : 's'}` : 'No problems match.';
     for (const th of document.querySelectorAll('#problem-table th[data-sort]')) {
         if (th.dataset.sort === sort) th.setAttribute('aria-sort', descending ? 'descending' : 'ascending');
@@ -178,25 +150,14 @@ document.querySelector('#problem-table thead').addEventListener('click', (event)
     writeAddress();
 });
 
-// Have the problem ready by the time it is clicked.
-const prefetched = new Set();
-body.addEventListener('pointerover', (event) => {
-    const href = event.target.closest('a[href^="/problems/"]')?.getAttribute('href');
-    if (!href || prefetched.has(href)) return;
-    prefetched.add(href);
-    document.head.append(Object.assign(document.createElement('link'), {rel: 'prefetch', href}));
-});
-
-const response = await fetch(form.dataset.list, {credentials: 'same-origin'});
 const collator = new Intl.Collator('en', {numeric: true});
-problems = (await response.json()).map(([shortname, name, difficulty, length, bytes, language]) => {
-    const max = Number(difficulty.split(' - ').at(-1));
-    const names = [plain(shortname), plain(name)];
+problems = (await loadProblems(form.dataset.list)).map((p) => {
+    const names = [plain(p.shortname), plain(p.name)];
     return {
-        shortname, name, difficulty, length, bytes, language, max, names,
-        partial: difficulty.includes(' - '),
+        ...p, names,
+        partial: p.difficulty.includes(' - '),
         text: names.join(' '),
-        ratio: bytes === null ? null : max / Math.max(bytes, 1),
+        ratio: p.bytes === null ? null : p.max / Math.max(p.bytes, 1),
     };
 });
 problems.sort((a, b) => collator.compare(a.name, b.name)).forEach((p, index) => { p.rank = index; });
@@ -209,21 +170,8 @@ readAddress();
 update();
 // Not on phones, where it would open the keyboard.
 if (matchMedia('(pointer: fine)').matches) form.elements.q.focus({preventScroll: true});
-new IntersectionObserver((entries) => {
-    if (entries.some((entry) => entry.isIntersecting) && shown < found.length) showMore();
-}, {rootMargin: '1200px'}).observe(document.getElementById('more'));
 
-connectSocket([['queue_data', async () => {
-    refreshOpenResult();
-    try {
-        const reply = await fetch(form.dataset.status);
-        if (!reply.ok) return;
-        const text = await reply.text();
-        if (text === JSON.stringify(status)) return;
-        status = JSON.parse(text);
-        // Stay where the reader is: same rows, new status.
-        const rows = shown;
-        update();
-        while (shown < Math.min(rows, found.length)) showMore();
-    } catch { /* the next update tries again */ }
-}], ['submission_progress', showProgress]]);
+connectSocket([['queue_data', statusUpdates(form.dataset.status, status, (latest) => {
+    status = latest;
+    update(true);
+})], ['submission_progress', showProgress]]);

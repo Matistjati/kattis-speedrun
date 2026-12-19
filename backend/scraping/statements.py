@@ -117,11 +117,14 @@ def parse(html):
         if re.match(r'/problems/[a-z0-9]+/file/', href):
             attachments.setdefault(href, ' '.join(link.text_content().split()) or href.rsplit('/', 1)[1])
     difficulty = page.xpath('string((//*[contains(@class, "difficulty_number")])[1])')
+    # Where it was first used, most often a contest: [name, link], or None.
+    source = page.xpath('(//*[contains(@class, "metadata-license-card")]//a[starts-with(@href, "/problem-sources/")])[1]')
     return {
         'title': ' '.join(page.xpath('string(//h1)').split()),
         'difficulty': ' '.join(difficulty.split()),
         'time_limit': card('cpu'),
         'memory_limit': card('memory'),
+        'source': [' '.join(source[0].text_content().split()), BASE + source[0].get('href')] if source else None,
         'attachments': [[href, name] for href, name in attachments.items()],
         'html': clean(found[0]),
     }

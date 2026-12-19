@@ -11,12 +11,16 @@ from flask_login import current_user, login_required
 from sqlalchemy.orm import joinedload
 
 from backend.data_emit.queue_data import HEAVY, _local_time, row_result, verdict_name
-from backend.model.shortest_unsolved import _CSV_PATH, _SOLUTIONS_PATH
 from backend.models import Status, Submission, count_ahead, current_speedrun
 from backend.scoring import Standings
 from backend.scraping import statements
 
 problems = Blueprint('problems', __name__, template_folder='../../frontend/templates')
+
+# Every Kattis problem. Columns: rank, shortname, url, length_chars, words, difficulty, name
+_CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_problems_by_length.csv')
+# Size of the shortest accepted solution on Kattis. Columns: shortname, bytes, language
+_SOLUTIONS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_shortest_solutions.csv')
 
 
 @lru_cache(maxsize=1)
@@ -46,19 +50,20 @@ def problem_list():
 
 
 def team_status(speedrun):
-    """{shortname: {'state', 'user', 'id', 'points', 'of'}} of the problems the team did
+    """{shortname: {'state', 'queued', 'user', 'id', 'points', 'of'}} of the problems the team did
     something with. state: solved, partial (some points left), queued or tried."""
     status = {}
     for shortname, judged, verdict in (
             Submission.query.with_entities(Submission.problem_shortname, Submission.judged, Submission.status)
             .filter(Submission.speedrun_id == speedrun.id)):
         if not judged:
-            status[shortname] = {'state': 'queued'}
+            status[shortname] = {'state': 'queued', 'queued': True}
         elif verdict not in (Status.ERROR, Status.ALREADY_SOLVED):
             status.setdefault(shortname, {'state': 'tried'})
     for shortname, submission in Standings(speedrun).best.items():
         status[shortname] = {
             'state': 'solved' if submission.is_full_solve else 'partial',
+            'queued': status.get(shortname, {}).get('queued', False),
             'user': submission.user.username,
             'id': submission.id,
             'points': submission.points,

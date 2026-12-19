@@ -98,7 +98,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `settings.py` — `/settings`: the user's default language. Its context processor gives
     every submit form the languages (`SUFFIX_MAP`).
   - `problems.py` — `/problems` (search all of Kattis' problems, with what the team solved
-    this speedrun; `problems.js` loads the whole list once and does all the filtering) and `/problems/<shortname>` (statement, samples, the team's submissions and
+    this speedrun; `problems.js` loads the whole list once and does all the filtering, as does
+    `shortest_unsolved.js`; what they share is in `problem_list.js`) and `/problems/<shortname>` (statement, samples, the team's submissions and
     a submit form). The list comes from the CSVs in `backend/data/`, so it makes no requests.
   - `submission_result.py` — `/submission/<id>`, which the submit form opens in a dialog
     (`submit.js`; without JavaScript `/submit` redirects to it); follows the

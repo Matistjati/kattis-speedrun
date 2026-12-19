@@ -1,55 +1,42 @@
 {% extends 'base.html' %}
 
-{% block title %}Shortest Unsolved{% endblock %}
+{% block title %}Shortest unsolved{% endblock %}
 
 {% block content %}
-<section class="queue-section">
-    <h2>20 unsolved problems</h2>
+<link rel="preload" as="fetch" crossorigin href="{{ url_for('problems.list_json', v=version) }}">
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<h1>Shortest unsolved</h1>
+<form id="unsolved-filter" class="problem-filter" data-list="{{ url_for('problems.list_json', v=version) }}" data-status="{{ url_for('problems.status_json') }}">
     <div class="controls">
-        <div class="toggle">
-            {% for key, label in sorts.items() %}
-            <a href="{{ url_for('shortest_unsolved.show', sort=key, min=min_difficulty, max=max_difficulty) }}" {% if sort == key %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+        <div class="toggle" role="radiogroup" aria-label="Sort by">
+            {% for key, label in [('statement', 'Shortest statement'), ('solution', 'Shortest solution'), ('ratio', 'Points per byte')] %}
+            <label><input type="radio" name="sort" value="{{ key }}" {% if loop.first %}checked{% endif %}><span>{{ label }}</span></label>
             {% endfor %}
         </div>
-        <form method="GET" class="difficulty-filter">
-            <input type="hidden" name="sort" value="{{ sort }}">
-            <label>Difficulty
-                <input type="number" name="min" min="0" max="10" step="0.1" placeholder="min" aria-label="Lowest difficulty" value="{{ min_difficulty if min_difficulty is not none }}"></label>
-            –
-            <input type="number" name="max" min="0" max="10" step="0.1" placeholder="max" aria-label="Highest difficulty" value="{{ max_difficulty if max_difficulty is not none }}">
-            <button type="submit">Filter</button>
-            {% if min_difficulty is not none or max_difficulty is not none %}
-            <a href="{{ url_for('shortest_unsolved.show', sort=sort) }}">Clear</a>
-            {% endif %}
-        </form>
+        <span class="range">Difficulty
+            <input type="number" name="min" min="0" max="10" step="0.1" placeholder="min" aria-label="Lowest difficulty"> –
+            <input type="number" name="max" min="0" max="10" step="0.1" placeholder="max" aria-label="Highest difficulty">
+        </span>
+        <button type="reset" class="plain">Clear</button>
     </div>
-    <div class="table-scroll">
-    <table class="submission-table">
-        <thead>
-            <tr>
-                <th>#</th>
-                <th>Problem</th>
-                <th>Difficulty</th>
-                <th>Statement</th>
-                <th>Shortest solution</th>
-                <th>Points per byte</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for p in problems %}
-            <tr>
-                <td>{{ loop.index }}</td>
-                <td><a href="{{ url_for('problems.show_problem', shortname=p.shortname) }}">{{ p.name }}</a></td>
-                <td>{{ p.difficulty }}</td>
-                <td>{{ p.length_chars }} chars</td>
-                <td>{% if p.solution_bytes is not none %}{{ p.solution_bytes }} bytes <span class="muted">{{ p.solution_language }}</span>{% else %}–{% endif %}</td>
-                <td>{{ '%.3f' % p.points_per_byte if p.points_per_byte is not none else '–' }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="6">No unsolved problems in that range.</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
-    </div>
-</section>
+</form>
+<p class="muted" id="problem-count" aria-live="polite">Loading…</p>
+<div class="table-scroll">
+<table class="submission-table fixed-table" id="unsolved-table">
+    <thead>
+        <tr>
+            <th class="col-num">#</th>
+            <th>Problem</th>
+            <th class="col-num">Difficulty</th>
+            <th class="col-num">Statement</th>
+            <th class="col-num">Shortest solution</th>
+            <th class="col-num">Points per byte</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+<div id="more"></div>
+<script type="application/json" id="team-status">{{ status|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/shortest_unsolved.js') }}"></script>
 {% endblock %}

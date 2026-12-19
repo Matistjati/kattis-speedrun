@@ -232,6 +232,12 @@ table tbody tr:last-child td { border-bottom: none; }
 .queue-table th:nth-child(6) { width: 54px; }
 .queue-table th:nth-child(7) { width: 54px; }
 
+#unsolved-table { min-width: 780px; }
+#unsolved-table th:nth-child(1) { width: 56px; }
+#unsolved-table th:nth-child(3) { width: 110px; }
+#unsolved-table th:nth-child(4) { width: 120px; }
+#unsolved-table th:nth-child(5) { width: 200px; }
+#unsolved-table th:nth-child(6) { width: 150px; }
 #submission-table { min-width: 800px; }
 #submission-table th:nth-child(1) { width: 84px; }
 #submission-table th:nth-child(3) { width: 20%; }
@@ -558,7 +564,7 @@ button.plain:hover { background: #ececf2; }
 #problem-table th button:hover { text-decoration: underline; }
 #problem-table th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 10px; }
 #problem-table th[aria-sort="descending"] button::after { content: " ▼"; font-size: 10px; }
-#problem-table .diff-badge { white-space: nowrap; }
+#problem-table .diff-badge, #unsolved-table .diff-badge { white-space: nowrap; }
 
 .settings-form { display: grid; gap: 8px; justify-items: start; max-width: 420px; }
 
@@ -617,9 +623,6 @@ main.wide { max-width: 1360px; }
 
 /* ── Controls above the problem list ────────────────── */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.difficulty-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.difficulty-filter input[type="number"] { width: 80px; margin-left: 4px; }
-.difficulty-filter button { padding: 8px 18px; }
 
 /* ── "Lock in" cats (fixed at the bottom right of every page). Muted videos, a
    tenth of the size of a gif ── */
