@@ -35,7 +35,10 @@ def show():
     past = (
         SpeedRun.query
         .filter(SpeedRun.id != current_speedrun().id)
-        .order_by(SpeedRun.id.desc())
+        .outerjoin(Submission)
+        .group_by(SpeedRun.id)
+        # By when they were held; imported ones don't have their ids in that order.
+        .order_by(func.min(Submission.time).desc(), SpeedRun.id.desc())
         .all()
     )
     return render_template('history.html', speedruns=[_summary(s) for s in past])

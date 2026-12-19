@@ -75,6 +75,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   `SpeedRun`), `SpeedRun`, the `Status` enum, and `current_speedrun()` (highest id).
   Anything live (queue, leaderboard, shortest unsolved) must filter on its id.
 - `backend/migrate.py` — `upgrade_db()`, the schema migration.
+- `backend/import_speedrun.py` — imports an old speedrun from another `app.db` as history
+  (stop the service first; see its docstring).
 - `backend/login/` — `login.py` (username-only, auto-creates the account on first login),
   `logout.py`.
 - `backend/model/`
