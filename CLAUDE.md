@@ -96,7 +96,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_result.py` — `/submission/<id>`: verdict, points, test cases and compiler
     output. Verdicts in the tables open it in a dialog (`submission_result.js`, which gets
     `?fragment=1`). Test cases come from `Submission.details`, saved from December 2026 on.
-    Doesn't show the source code: the page is public.
+    The page is public, so the source code is only included for logged-in users.
   - `eventhandler.py` — the worker loop. Picks (`get_top_submission()`) first what Kattis
     already has but wasn't judged (a restart; needs no token), then the hardest of the live
     speedrun. A failing submission backs off so others get through, and becomes `ERROR` with

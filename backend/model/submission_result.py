@@ -1,12 +1,22 @@
 import json
 
 from flask import Blueprint, abort, render_template, request
+from flask_login import current_user
 
 from backend.data_emit.queue_data import _local_time, kattis_url, row_result, verdict_name
+from backend.model.make_submission import SUFFIX_MAP, uploaded_files
 from backend.models import Status, Submission, db
 from backend.scoring import points_of
 
 submission_result = Blueprint('submission_result', __name__, template_folder='../../frontend/templates')
+
+
+def _source_files(submission):
+    """[(name, code)], as submitted."""
+    uploaded = uploaded_files(submission)
+    if uploaded:
+        return [(f.get('name') or 'file', f.get('content', '')) for f in uploaded]
+    return [(submission.problem_shortname + SUFFIX_MAP.get(submission.language, '.txt'), submission.source_code)]
 
 
 @submission_result.route('/submission/<int:submission_id>', methods=['GET'])
@@ -32,4 +42,6 @@ def show(submission_id):
         feedback=details.get('feedback'),
         sent=submission.status != Status.ALREADY_SOLVED,
         kattis_url=kattis_url(submission),
+        # The page is public, the code is only for participants.
+        files=_source_files(submission) if current_user.is_authenticated else None,
     )

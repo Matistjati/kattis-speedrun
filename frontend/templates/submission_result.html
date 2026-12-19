@@ -3,5 +3,6 @@
 {% block title %}{{ s.problem_shortname }} by {{ s.user.username }}{% endblock %}
 
 {% block content %}
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
 {% include '_submission_result.html' %}
 {% endblock %}

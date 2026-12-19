@@ -42,3 +42,16 @@ document.addEventListener('click', (event) => {
     event.preventDefault();
     openResult(link.getAttribute('href'));
 });
+
+document.addEventListener('click', async (event) => {
+    const button = event.target.closest('.copy-code');
+    if (!button) return;
+    const code = button.closest('.source').querySelector('code').textContent;
+    try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = 'Copied';
+    } catch {
+        button.textContent = "Couldn't copy";
+    }
+    setTimeout(() => { button.textContent = 'Copy'; }, 1500);
+});

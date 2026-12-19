@@ -16,6 +16,18 @@ SUFFIX_MAP = {
 }
 
 
+def uploaded_files(submission: Submission):
+    """The files of an upload, [{"name": ..., "content": ...}, ...], or None if
+    the code came from the textarea."""
+    try:
+        parsed = json.loads(submission.source_code)
+    except (ValueError, TypeError):
+        return None
+    if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict) and 'name' in parsed[0]:
+        return parsed
+    return None
+
+
 def write_submission_files(submission: Submission):
     """Materialise a submission to files on disk for Kattis.
 
@@ -28,16 +40,11 @@ def write_submission_files(submission: Submission):
 
     Returns the list of file paths to submit.
     """
-    parsed = None
-    try:
-        parsed = json.loads(submission.source_code)
-    except (ValueError, TypeError):
-        parsed = None
-
-    if isinstance(parsed, list) and parsed and isinstance(parsed[0], dict) and 'name' in parsed[0]:
+    uploaded = uploaded_files(submission)
+    if uploaded:
         tmpdir = tempfile.mkdtemp(prefix='kattis-sub-')
         paths = []
-        for entry in parsed:
+        for entry in uploaded:
             name = os.path.basename(entry.get('name') or 'file')
             path = os.path.join(tmpdir, name)
             with open(path, 'w', encoding='utf-8') as fh:

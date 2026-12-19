@@ -452,6 +452,23 @@ form[action="/login"] .form-control { flex: 1; }
     font: 13px/1.45 "Ubuntu Mono", ui-monospace, monospace;
 }
 
+.source { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.source-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 8px 6px 12px;
+    background: #f3f3f9;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.source pre { max-height: 420px; margin: 0; padding: 12px; overflow: auto; background: #fafafb; }
+.source code { font: 13px/1.45 "Ubuntu Mono", ui-monospace, monospace; tab-size: 4; }
+.copy-code { padding: 4px 14px; font-size: 13px; }
+
 .result-dialog {
     width: min(720px, calc(100vw - 24px));
     max-height: calc(100vh - 48px);
