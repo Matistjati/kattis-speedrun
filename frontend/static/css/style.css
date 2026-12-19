@@ -690,10 +690,11 @@ main.wide:has(.problem-page) { max-width: 1480px; }
 }
 /* The other corner: next to the cat it would cover the Submit button. */
 .lock-in-intel-stare { right: auto; left: 16px; }
-/* Above that one. It is tall and would cover the lists, so only if there is room next to the page. */
+/* Above those two. They would cover the lists, so only if there is room next to the page. */
 .lock-in-go-shower { right: auto; left: 16px; bottom: 118px; }
-@media (max-width: 1599px) { .lock-in-go-shower { display: none; } }
-@media (max-width: 1849px) { body:has(main.wide) .lock-in-go-shower { display: none; } }
+.lock-in-idiot-cat { bottom: 156px; }
+@media (max-width: 1599px) { .lock-in-go-shower, .lock-in-idiot-cat { display: none; } }
+@media (max-width: 1849px) { body:has(main.wide) :is(.lock-in-go-shower, .lock-in-idiot-cat) { display: none; } }
 /* They would cover the text on a phone. */
 @media (max-width: 700px) { .lock-in-gif { display: none; } }
 
