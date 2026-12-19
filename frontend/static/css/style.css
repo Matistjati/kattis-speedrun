@@ -107,9 +107,18 @@ a:hover { text-decoration: underline; }
 }
 
 /* ── Main content panel ─────────────────────────────── */
+/* How wide the page is. On a window that is a bit too narrow it gives up some of that, for the
+   gifs (two of 160px and the space around them, and a scrollbar), down to what it needs. */
+body { --page: clamp(1180px, 100vw - 383px, 1200px); }
+body:has(main.queue-page) { --page: clamp(1250px, 100vw - 383px, 1360px); }
+body:has(.problem-page) { --page: clamp(1180px, 100vw - 383px, 1480px); }
+/* Then there is no room for them anyway. */
+@media (max-width: 1434px) { body { --page: 1200px; } body:has(.problem-page) { --page: 1480px; } }
+@media (max-width: 1504px) { body:has(main.queue-page) { --page: 1360px; } }
+
 main {
     display: block;
-    max-width: 1200px;
+    max-width: var(--page);
     margin: 24px auto;
     padding: 24px 28px;
     background: var(--panel);
@@ -623,9 +632,7 @@ button.plain:hover { background: #ececf2; }
 .spinner { width: 16px; height: 16px; border: 2px solid var(--border); border-top-color: var(--kattis-green); border-radius: 50%; animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
-main.wide { max-width: 1360px; }
-main.wide:has(.problem-page) { max-width: 1480px; }
-.problem-page { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 36vw, 520px); grid-template-rows: auto 1fr; column-gap: 40px; }
+.problem-page { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, min(36vw, var(--page) * 0.36), 520px); grid-template-rows: auto 1fr; column-gap: 40px; }
 .problem-head { grid-column: 1; max-width: 860px; margin: 0 0 20px; text-align: center; }
 .problem-head h1 { margin: 0 0 8px; }
 .problem-head p { margin: 0; color: var(--muted); }
@@ -680,7 +687,6 @@ main.wide:has(.problem-page) { max-width: 1480px; }
    tenth of the size of a gif ── */
 .lock-in-gif {
     /* As wide as the room next to the page (and a scrollbar), up to 160px. */
-    --page: 1200px;
     --width: min(160px, (100vw - 15px - var(--page)) / 2 - 24px);
     position: fixed;
     right: 12px;
@@ -692,34 +698,26 @@ main.wide:has(.problem-page) { max-width: 1480px; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     pointer-events: none;
 }
-main.wide ~ .lock-in-gif { --page: 1360px; }
-main.wide:has(.problem-page) ~ .lock-in-gif { --page: 1480px; }
 /* A stack in each corner: 90/160, 128/160 and 153/160 are the shapes of the lower ones. */
 .lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
 .lock-in-lock-in-turtle { bottom: calc(36px + var(--width) * 281 / 160); }
 .lock-in-intel-stare, .lock-in-go-shower { right: auto; left: 12px; }
 .lock-in-go-shower { bottom: calc(24px + var(--width) * 90 / 160); }
-/* Without that room they cover some of the page: a narrow column next to the Submit button, and
-   side by side on the left, to leave more of the text. */
-@media (max-width: 1499px) {
+/* Without that room (see --page) they cover some of the page: a narrow column next to the Submit
+   button, and side by side on the left, to leave more of the text. */
+@media (max-width: 1434px) {
     .lock-in-gif { --width: 120px; }
     .lock-in-intel-stare { width: 178px; }
     .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
     .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
 }
-@media (max-width: 1659px) {
-    main.wide ~ .lock-in-gif { --width: 120px; }
-    main.wide ~ .lock-in-intel-stare { width: 178px; }
-    main.wide ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
-    main.wide ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
+@media (max-width: 1504px) {
+    main.queue-page ~ .lock-in-gif { --width: 120px; }
+    main.queue-page ~ .lock-in-intel-stare { width: 178px; }
+    main.queue-page ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
+    main.queue-page ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
 }
-@media (max-width: 1779px) {
-    main.wide:has(.problem-page) ~ .lock-in-gif { --width: 120px; }
-    main.wide:has(.problem-page) ~ .lock-in-intel-stare { width: 178px; }
-    main.wide:has(.problem-page) ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
-    main.wide:has(.problem-page) ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
-}
-@media (max-width: 1399px) { main.wide:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
+@media (max-width: 1399px) { main:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
 /* They would cover the text on a phone. */
 @media (max-width: 700px) { .lock-in-gif { display: none; } }
 
