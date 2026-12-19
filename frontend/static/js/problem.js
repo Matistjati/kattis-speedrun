@@ -4,18 +4,48 @@ import { connectSocket } from './socketio.js';
 // the samples.
 
 const team = document.getElementById('problem-team');
+const solvedBy = () => team.querySelector('template.warnings').dataset.solvedBy;
+let solved = solvedBy() !== undefined;
+let updates = 0;
 
-connectSocket([['queue_data', async () => {
+// For everyone else who has the problem open, wherever on the page they are. A popover,
+// to be on top of an open result too.
+function announceSolved(user) {
+    const notice = Object.assign(document.createElement('div'), {className: 'solved-notice', popover: 'manual'});
+    const text = document.createElement('p');
+    text.setAttribute('role', 'alert');
+    const close = Object.assign(document.createElement('button'), {type: 'button', className: 'dialog-close', textContent: '×'});
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', () => notice.remove());
+    notice.append(text, close);
+    document.body.append(notice);
+    notice.showPopover?.();
+    text.textContent = `${user} just solved this. Another submission gives no points.`;
+    // Seen from another tab as well.
+    document.title = `Solved: ${document.title}`;
+}
+
+async function update() {
+    const number = ++updates;
     refreshOpenResult();
     try {
         const response = await fetch(team.dataset.url);
         if (!response.ok) return;
-        team.innerHTML = await response.text();
+        const html = await response.text();
+        if (number !== updates) return;   // a newer one is on its way
+        team.innerHTML = html;
         const warnings = document.getElementById('problem-warnings');
         const latest = team.querySelector('template.warnings').innerHTML;
         if (warnings.innerHTML.trim() !== latest.trim()) warnings.innerHTML = latest;
+        if (solvedBy() !== undefined && !solved) {
+            solved = true;
+            if (!('mine' in team.querySelector('template.warnings').dataset)) announceSolved(solvedBy());
+        }
     } catch { /* the next update tries again */ }
-}], ['submission_progress', showProgress]]);
+}
+
+// Also on every (re)connection, for what happened without one.
+connectSocket([['queue_data', update], ['connect', update], ['submission_progress', showProgress]]);
 
 for (const pre of document.querySelectorAll('.problembody table.sample pre')) {
     const box = document.createElement('div');

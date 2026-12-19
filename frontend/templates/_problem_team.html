@@ -19,4 +19,4 @@
 </div>
 {% endif %}
 {# Goes to the top of the page, see problem.js. #}
-<template class="warnings">{% include '_problem_warnings.html' %}</template>
+<template class="warnings" {% if s and s.state == 'solved' %}data-solved-by="{{ s.user }}" {% if current_user.is_authenticated and s.user == current_user.username %}data-mine{% endif %}{% endif %}>{% include '_problem_warnings.html' %}</template>

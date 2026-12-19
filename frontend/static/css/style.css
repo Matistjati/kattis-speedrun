@@ -532,6 +532,25 @@ form[action="/login"] .form-control { flex: 1; }
 }
 .result-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dialog-body { padding: 24px 28px; }
+
+/* Somebody solved the problem you have open. */
+.solved-notice {
+    position: fixed;
+    inset: 16px auto auto 50%;
+    transform: translateX(-50%);
+    z-index: 101;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+    margin: 0;
+    padding: 14px 52px 14px 18px;
+    border: 1px solid var(--kattis-gold);
+    border-radius: var(--radius);
+    background: var(--warning-pale);
+    color: var(--text);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.solved-notice p { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.solved-notice .dialog-close { top: 50%; transform: translateY(-50%); }
 .dialog-close {
     position: absolute;
     top: 14px;
