@@ -1,6 +1,6 @@
 import { connectSocket } from './socketio.js';
 import {
-    difficultyCell, element, lengthCell, levelOf, loadProblems, nameCell, plain, ratioCell, scrollingRows,
+    difficultyCell, element, lengthCell, levelOf, loadProblems, nameCell, originFilter, plain, ratioCell, scrollingRows,
     solutionCell, statusUpdates,
 } from './problem_list.js';
 
@@ -12,6 +12,7 @@ const count = document.getElementById('problem-count');
 
 let status = JSON.parse(document.getElementById('team-status').textContent);
 let problems = [];
+let fromTyped = () => () => true;   // see originFilter(), once there are problems
 let found = [];
 let sort = 'name';
 let descending = false;
@@ -71,6 +72,7 @@ function filters() {
 
 function update(keepPlace = false) {
     const f = filters();
+    const fromThere = fromTyped();
     const counts = Object.fromEntries(Object.keys(STATUS).map((key) => [key, 0]));
     found = [];
     for (const p of problems) {
@@ -81,6 +83,7 @@ function update(keepPlace = false) {
         if (f.length !== null && p.length > f.length) continue;
         if (f.language && p.language !== f.language) continue;
         if (f.partial && !p.partial) continue;
+        if (!fromThere(p)) continue;
         const state = status[p.shortname]?.state;
         for (const key in STATUS) if (STATUS[key](state)) counts[key] += 1;
         if (STATUS[f.status]?.(state)) found.push(p);
@@ -165,6 +168,7 @@ problems.sort((a, b) => collator.compare(a.name, b.name)).forEach((p, index) => 
 const uses = {};
 for (const p of problems) if (p.language) uses[p.language] = (uses[p.language] ?? 0) + 1;
 form.elements.language.append(...Object.keys(uses).sort((a, b) => uses[b] - uses[a]).map((language) => new Option(language)));
+fromTyped = originFilter(form, problems);
 
 readAddress();
 update();

@@ -15,9 +15,43 @@ export function element(tag, text, className) {
 
 export async function loadProblems(url) {
     const response = await fetch(url, {credentials: 'same-origin'});
-    return (await response.json()).map(([shortname, name, difficulty, length, bytes, language]) =>
+    return (await response.json()).map(([shortname, name, difficulty, length, bytes, language, source, authors]) =>
         // "3.4", or "1.7 - 1.9" when partial scores are worth less.
-        ({shortname, name, difficulty, length, bytes, language, max: Number(difficulty.split(' - ').at(-1))}));
+        ({
+            shortname, name, difficulty, length, bytes, language, source, authors,
+            max: Number(difficulty.split(' - ').at(-1)),
+        }));
+}
+
+// The source and author filters (_origin_filter.html). Returns a function that gives the
+// test for what is typed now. A full name means just that one; otherwise every word has to
+// be in the name, so "ncpc 2023" finds "Nordic Collegiate Programming Contest (NCPC) 2023".
+export function originFilter(form, problems) {
+    const uses = {source: new Map(), author: new Map()};
+    const count = (map, name) => map.set(name, (map.get(name) ?? 0) + 1);
+    for (const p of problems) {
+        if (p.source) count(uses.source, p.source);
+        for (const author of p.authors) count(uses.author, author);
+    }
+    const known = {};
+    for (const [kind, names] of Object.entries(uses)) {
+        known[kind] = new Map([...names.keys()].map((name) => [name, plain(name)]));
+        const sorted = [...names.keys()].sort((a, b) => names.get(b) - names.get(a) || a.localeCompare(b));
+        form.elements[kind].list.append(...sorted.map((name) => new Option('', name)));
+    }
+    const matching = (kind) => {
+        const typed = plain(form.elements[kind].value.trim());
+        if (!typed) return null;
+        const names = [...known[kind]];
+        const exact = names.filter(([, text]) => text === typed);
+        const words = typed.split(/\s+/);
+        return new Set((exact.length ? exact : names.filter(([, text]) => words.every((word) => text.includes(word)))).map(([name]) => name));
+    };
+    return () => {
+        const sources = matching('source');
+        const authors = matching('author');
+        return (p) => (!sources || sources.has(p.source)) && (!authors || p.authors.some((author) => authors.has(author)));
+    };
 }
 
 // The cells that look the same everywhere.

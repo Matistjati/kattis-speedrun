@@ -34,7 +34,8 @@
     <section>
         <dl class="problem-facts">
             {% if statement and statement.memory_limit %}<dt>Memory limit</dt><dd>{{ statement.memory_limit }}</dd>{% endif %}
-            {% if statement and statement.source %}<dt>Source</dt><dd><a href="{{ statement.source[1] }}" target="_blank" rel="noopener">{{ statement.source[0] }}</a></dd>{% endif %}
+            {% if problem and problem.source %}<dt>Source</dt><dd><a href="{{ url_for('problems.show', source=problem.source) }}">{{ problem.source }}</a></dd>{% endif %}
+            {% if problem and problem.authors %}<dt>{{ 'Author' if problem.authors|length == 1 else 'Authors' }}</dt><dd>{% for author in problem.authors %}<a href="{{ url_for('problems.show', author=author) }}">{{ author }}</a>{{ ', ' if not loop.last }}{% endfor %}</dd>{% endif %}
             {% if problem and problem.solution %}<dt>Shortest solution</dt><dd>{{ problem.solution.bytes }} bytes, {{ problem.solution.language }}</dd>{% endif %}
         </dl>
         <a href="https://open.kattis.com/problems/{{ shortname }}" target="_blank" rel="noopener">View on Kattis</a>

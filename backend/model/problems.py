@@ -17,7 +17,8 @@ from backend.scraping import statements
 
 problems = Blueprint('problems', __name__, template_folder='../../frontend/templates')
 
-# Every Kattis problem. Columns: rank, shortname, url, length_chars, words, difficulty, name
+# Every Kattis problem. Columns: rank, shortname, url, length_chars, words, difficulty, name,
+# source (often a contest), authors (separated by |)
 _CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_problems_by_length.csv')
 # Size of the shortest accepted solution on Kattis. Columns: shortname, bytes, language
 _SOLUTIONS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_shortest_solutions.csv')
@@ -34,16 +35,20 @@ def all_problems():
             'difficulty': row['difficulty'],
             'length': int(row['length_chars']),
             'solution': solutions.get(row['shortname']),
+            'source': row['source'] or None,
+            'authors': row['authors'].split('|') if row['authors'] else [],
         } for row in csv.DictReader(f)}
 
 
 @lru_cache(maxsize=1)
 def problem_list():
     """``(gzipped JSON, version)`` of all problems for problems.js, which does the
-    searching: [[shortname, name, difficulty, statement length, solution bytes, language], ...]"""
+    searching: [[shortname, name, difficulty, statement length, solution bytes, language,
+    source, authors], ...]"""
     rows = [[shortname, p['name'], p['difficulty'], p['length'],
              int(p['solution']['bytes']) if p['solution'] else None,
-             p['solution']['language'] if p['solution'] else None]
+             p['solution']['language'] if p['solution'] else None,
+             p['source'], p['authors']]
             for shortname, p in all_problems().items()]
     data = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
     return gzip.compress(data, 9, mtime=0), hashlib.sha256(data).hexdigest()[:12]

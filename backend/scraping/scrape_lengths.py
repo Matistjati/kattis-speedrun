@@ -7,6 +7,8 @@ python3; nothing is written there). Each host fetches one page at a time, with a
 pause in between. Pages are cached in CACHE_DIR, so an interrupted run can simply
 be started again; use an empty directory for fresh data.
 
+The CSV also has each problem's source and authors (separated by |).
+
 Length = the statement's text without the sample tables, whitespace collapsed.
 """
 import base64
@@ -118,8 +120,17 @@ def measure(html):
     return len(' '.join(words)), len(words)
 
 
-def measure_cached(args):
-    return measure(read(*args))
+def origin(html):
+    """``(source, [author, ...])`` of a problem page. The source is most often a contest."""
+    card = BeautifulSoup(html, 'lxml').select_one('.metadata-license-card')
+    names = [[' '.join(link.get_text().split()) for link in card.select(f'a[href^="/problem-{kind}/"]')] if card else []
+             for kind in ('sources', 'authors')]
+    return names[0][0] if names[0] else '', names[1]
+
+
+def read_problem(args):
+    html = read(*args)
+    return measure(html), origin(html)
 
 
 def main():
@@ -142,7 +153,8 @@ def main():
     paths = [f'/problems/{name}' for name in names]
     fetch(paths, hosts, cache)
     with ProcessPoolExecutor() as pool:
-        sizes = list(pool.map(measure_cached, [(cache, p) for p in paths], chunksize=50))
+        sizes, origins = zip(*pool.map(read_problem, [(cache, p) for p in paths], chunksize=50))
+    origins = dict(zip(names, origins))
 
     skipped = [name for name, size in zip(names, sizes) if not size or not size[0]]
     if skipped:
@@ -150,10 +162,11 @@ def main():
     rows = sorted((size[0], name, size[1]) for name, size in zip(names, sizes) if size and size[0])
     with open(CSV_PATH, 'w', newline='', encoding='utf-8') as f:
         writer = csv.writer(f, lineterminator='\n')
-        writer.writerow(['rank', 'shortname', 'url', 'length_chars', 'words', 'difficulty', 'name'])
+        writer.writerow(['rank', 'shortname', 'url', 'length_chars', 'words', 'difficulty', 'name', 'source', 'authors'])
         for rank, (chars, name, words) in enumerate(rows, 1):
             title, difficulty = problems[name]
-            writer.writerow([rank, name, f'{BASE}/problems/{name}', chars, words, difficulty, title])
+            source, authors = origins[name]
+            writer.writerow([rank, name, f'{BASE}/problems/{name}', chars, words, difficulty, title, source, '|'.join(authors)])
     print(f"wrote {len(rows)} problems")
 
 

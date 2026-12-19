@@ -146,7 +146,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   and view submissions: every other page answers "Access denied." with it, so solved
   problems can't be read from the Kattis account.
 - `backend/scraping/scrape_lengths.py` — rebuilds `backend/data/kattis_problems_by_length.csv`
-  (statement lengths behind `/shortest-unsolved`), spreading the requests over ssh hosts:
+  (names, difficulties, statement lengths, sources and authors behind `/problems` and `/shortest-unsolved`), spreading the requests over ssh hosts:
   `python backend/scraping/scrape_lengths.py CACHE_DIR po knuth pobackup`. Re-run it before a
   new speedrun, with an empty cache dir. Takes about half an hour.
 - `backend/scraping/export_shortest_solutions.py` — rebuilds
