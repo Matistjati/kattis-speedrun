@@ -5,13 +5,19 @@
 {% block content %}
 <section class="queue-section">
     <h2>20 shortest unsolved problems</h2>
+    <div class="toggle">
+        <a href="{{ url_for('shortest_unsolved.show') }}" {% if sort == 'statement' %}class="active" aria-current="page"{% endif %}>Shortest statement</a>
+        <a href="{{ url_for('shortest_unsolved.show', sort='solution') }}" {% if sort == 'solution' %}class="active" aria-current="page"{% endif %}>Shortest solution</a>
+    </div>
+    <div class="table-scroll">
     <table class="submission-table">
         <thead>
             <tr>
                 <th>#</th>
                 <th>Problem</th>
                 <th>Difficulty</th>
-                <th>Length</th>
+                <th>Statement</th>
+                <th>Shortest solution</th>
             </tr>
         </thead>
         <tbody>
@@ -21,9 +27,11 @@
                 <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></td>
                 <td>{{ p.difficulty }}</td>
                 <td>{{ p.length_chars }} chars</td>
+                <td>{% if p.solution_bytes is not none %}{{ p.solution_bytes }} bytes <span class="muted">{{ p.solution_language }}</span>{% else %}–{% endif %}</td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
+    </div>
 </section>
 {% endblock %}

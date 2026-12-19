@@ -107,6 +107,9 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   (statement lengths behind `/shortest-unsolved`), spreading the requests over ssh hosts:
   `python backend/scraping/scrape_lengths.py CACHE_DIR po knuth pobackup`. Re-run it before a
   new speedrun, with an empty cache dir. Takes about half an hour.
+- `backend/scraping/export_shortest_solutions.py` — rebuilds
+  `backend/data/kattis_shortest_solutions.csv` (the "Shortest solution" view) from
+  ccc-bot's database on `po`. Takes seconds; run it after `scrape_lengths.py`.
 - `kattis-cli/submit.py` — vendored + customized: `submit(problem, files)` returns
   `(verdict, cpu_time, score, kattis_submission_id)` (or an int = seconds until the next
   submission token), instead of acting as a CLI. `on_submitted` gets the Kattis id before

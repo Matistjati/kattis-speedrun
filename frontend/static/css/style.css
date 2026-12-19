@@ -137,6 +137,18 @@ main {
 
 .table-scroll { overflow-x: auto; }
 
+/* Two or more links of which one is the current view. */
+.toggle {
+    display: inline-flex;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.toggle a { padding: 8px 16px; background: #f3f3f9; font-weight: 500; }
+.toggle a:hover { background: #fff7e0; text-decoration: none; }
+.toggle a.active { background: var(--kattis-gold); color: var(--text); }
+
 /* ── Tables ─────────────────────────────────────────── */
 table {
     /* Not `collapse`: collapsed borders ignore border-radius. */
