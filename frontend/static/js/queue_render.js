@@ -28,7 +28,7 @@ const difficultyCell = (d) => {
 };
 
 const problemCell = (shortname) =>
-    `<td class="col-wrap"><a href="https://open.kattis.com/problems/${encodeURIComponent(shortname)}" target="_blank" rel="noopener">${escapeHtml(shortname)}</a></td>`;
+    `<td class="col-wrap"><a href="/problems/${encodeURIComponent(shortname)}">${escapeHtml(shortname)}</a></td>`;
 
 // Short verdict code, with the full name (or what went wrong) on hover. Opens the
 // result, see submission_result.js.

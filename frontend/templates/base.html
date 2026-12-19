@@ -12,7 +12,7 @@
 </head>
 <body>
     <nav class="navbar">
-        {% for blueprint, label in [('submission_queue', 'Queue'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
+        {% for blueprint, label in [('submission_queue', 'Queue'), ('problems', 'Problems'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
         <a href="{{ url_for(blueprint + '.show') }}" {% if request.blueprint == blueprint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% if current_user.is_authenticated %}
@@ -23,8 +23,6 @@
     </nav>
 
     <main>
-        {% block content %}{% endblock %}
-
         {% with messages = get_flashed_messages() %}
         {% if messages %}
             <ul class=flashes>
@@ -34,6 +32,8 @@
             </ul>
         {% endif %}
         {% endwith %}
+
+        {% block content %}{% endblock %}
     </main>
 </body>
 </html>

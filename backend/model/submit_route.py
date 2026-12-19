@@ -21,12 +21,19 @@ login_manager.init_app(submit_bp)
 @login_required
 def show():
     if request.method == 'POST':
+        def back():
+            """To the page the form was on."""
+            problem = request.form.get('shortname', '')
+            if request.form.get('from_problem') and re.fullmatch(r'[a-z0-9]+', problem):
+                return redirect(url_for('problems.show_problem', shortname=problem))
+            return redirect(url_for('submit.show'))
+
         if not current_speedrun().has_started:
             flash("This speedrun hasn't started yet.", 'error')
-            return redirect(url_for('submit.show'))
+            return back()
         if current_speedrun().has_ended:
             flash('This speedrun has ended.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
 
         # One spelling per problem, as points are counted per shortname.
         shortname = request.form.get('shortname', '').strip().lower()
@@ -36,16 +43,16 @@ def show():
 
         if not shortname or not language:
             flash('Shortname and language are required.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
 
         if not re.fullmatch(r'[a-z0-9]+', shortname):
             flash('Invalid problem shortname.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
 
         solve = get_full_solve(current_speedrun().id, shortname)
         if solve:
             flash(f'{shortname} is already solved by {solve.user.username}.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
 
         # Prefer uploaded files (single or multi); fall back to the code textarea.
         if uploaded:
@@ -59,21 +66,21 @@ def show():
             names = [entry['name'] for entry in files_payload]
             if submit.guess_language_of_files(names) is None:
                 flash(f"Can't tell the language from: {', '.join(names)}", 'error')
-                return redirect(url_for('submit.show'))
+                return back()
             source_code = json.dumps(files_payload)
         elif code:
             if language not in SUFFIX_MAP:
                 flash('Unknown language.', 'error')
-                return redirect(url_for('submit.show'))
+                return back()
             source_code = code
         else:
             flash('Provide code or upload at least one file.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
 
         found = get_difficulty(shortname)
         if found is None:
             flash('Invalid problem shortname.', 'error')
-            return redirect(url_for('submit.show'))
+            return back()
         difficulty, breakpoints = found
 
         queued = Submission.query.filter_by(
@@ -98,6 +105,6 @@ def show():
         if queued:
             flash(f'{queued.user.username} also has {shortname} in the queue. '
                   'Yours is skipped if theirs gets all the points.', 'info')
-        return redirect(url_for('submit.show'))
+        return back()
 
     return render_template('submit.html')

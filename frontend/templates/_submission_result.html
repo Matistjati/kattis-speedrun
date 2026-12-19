@@ -73,6 +73,6 @@
 
     <p class="result-links">
         {% if kattis_url %}<a href="{{ kattis_url }}" target="_blank" rel="noopener">Submission on Kattis</a>{% endif %}
-        <a href="https://open.kattis.com/problems/{{ s.problem_shortname }}" target="_blank" rel="noopener">Problem</a>
+        <a href="{{ url_for('problems.show_problem', shortname=s.problem_shortname) }}">Problem</a>
     </p>
 </div>

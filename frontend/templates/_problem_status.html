@@ -1,0 +1,5 @@
+{# `s` is an entry of team_status(), or undefined. #}
+{%- if not s %}<span class="muted">–</span>
+{%- elif s.state in ('solved', 'partial') -%}
+<a href="{{ url_for('submission_result.show', submission_id=s.id) }}" class="result-link">{{ 'Solved' if s.state == 'solved' else '%.1f of %.1f points' % (s.points, s.of) }}</a> by {{ s.user }}
+{%- else %}{{ 'In the queue' if s.state == 'queued' else 'Tried' }}{% endif -%}

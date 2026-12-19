@@ -1,0 +1,25 @@
+import { connectSocket } from './socketio.js';
+
+// Keeps what the team did with this problem up to date, and adds copy buttons to
+// the samples.
+
+const team = document.getElementById('problem-team');
+
+connectSocket([['queue_data', async () => {
+    refreshOpenResult();
+    try {
+        const response = await fetch(team.dataset.url);
+        if (response.ok) team.innerHTML = await response.text();
+    } catch { /* the next update tries again */ }
+}]]);
+
+for (const pre of document.querySelectorAll('.problembody table.sample pre')) {
+    const box = document.createElement('div');
+    box.className = 'source sample-box';
+    const button = Object.assign(document.createElement('button'), {type: 'button', className: 'copy-code', textContent: 'Copy'});
+    const code = document.createElement('code');
+    code.textContent = pre.textContent;
+    pre.replaceChildren(code);
+    pre.replaceWith(box);
+    box.append(button, pre);
+}

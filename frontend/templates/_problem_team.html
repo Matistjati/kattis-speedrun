@@ -1,0 +1,20 @@
+{# What the team did with a problem. Fetched again on every queue update. #}
+{% set s = status %}
+<p>Status: {% if s %}<strong>{% include '_problem_status.html' %}</strong>{% else %}not tried yet{% endif %}</p>
+{% if submissions %}
+<div class="table-scroll">
+<table class="submission-table">
+    <thead><tr><th>User</th><th>Submitted</th><th>Verdict</th><th class="col-num">Score</th></tr></thead>
+    <tbody>
+        {% for x in submissions %}
+        <tr {% if x.result %}class="verdict-{{ x.result }}"{% endif %}>
+            <td class="col-user" title="{{ x.user }}">{{ x.user }}</td>
+            <td>{{ x.time }}</td>
+            <td {% if x.message %}title="{{ x.message }}"{% endif %}><a href="{{ url_for('submission_result.show', submission_id=x.id) }}" class="result-link">{{ x.verdict }}</a></td>
+            <td class="col-num">{{ '%g' % x.score if x.score is not none else '–' }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% endif %}

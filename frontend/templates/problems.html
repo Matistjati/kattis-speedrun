@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+
+{% block title %}Problems{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<h1>Problems</h1>
+<p class="muted">{{ solved }} of {{ total }} solved this speedrun</p>
+<form method="GET" class="controls problem-filter">
+    <input type="search" name="q" value="{{ filters.q or '' }}" placeholder="Name or shortname" aria-label="Search">
+    <select name="status" aria-label="Status">
+        {% for key, label in statuses.items() %}<option value="{{ key }}" {% if key == (filters.status or '') %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="sort" aria-label="Order">
+        {% for key, sort in sorts.items() %}<option value="{{ key }}" {% if key == filters.sort %}selected{% endif %}>{{ sort[0] }}</option>{% endfor %}
+    </select>
+    <span class="difficulty-filter">
+        <label>Difficulty
+            <input type="number" name="min" min="0" max="10" step="0.1" placeholder="min" aria-label="Lowest difficulty" value="{{ filters.min if filters.min is not none }}"></label>
+        –
+        <input type="number" name="max" min="0" max="10" step="0.1" placeholder="max" aria-label="Highest difficulty" value="{{ filters.max if filters.max is not none }}">
+        <button type="submit">Show</button>
+    </span>
+</form>
+
+<div class="table-scroll">
+<table class="submission-table">
+    <thead>
+        <tr><th>Problem</th><th class="col-num">Difficulty</th><th>Status</th><th>Shortest solution</th></tr>
+    </thead>
+    <tbody>
+        {% for p in problems %}
+        {% set s = status.get(p.shortname) %}
+        <tr {% if s and s.state in ('solved', 'partial') %}class="verdict-{{ 'success' if s.state == 'solved' else 'partial' }}"{% endif %}>
+            <td class="col-wrap"><a href="{{ url_for('problems.show_problem', shortname=p.shortname) }}">{{ p.name }}</a></td>
+            <td class="col-num">{{ p.difficulty }}</td>
+            <td>{% include '_problem_status.html' %}</td>
+            <td>{% if p.solution %}{{ p.solution.bytes }} bytes <span class="muted">{{ p.solution.language }}</span>{% else %}–{% endif %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="4">No problems match.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+
+<p class="pager">
+    {% if page > 1 %}<a href="{{ url_for('problems.show', page=page - 1, **filters) }}">← Previous</a>{% endif %}
+    <span class="muted">{{ count }} problem{{ 's' if count != 1 }}, page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a href="{{ url_for('problems.show', page=page + 1, **filters) }}">Next →</a>{% endif %}
+</p>
+{% endblock %}

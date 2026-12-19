@@ -93,6 +93,9 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_queue.py` — `/queue` page.
   - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
     all submissions).
+  - `problems.py` — `/problems` (search all of Kattis' problems, with what the team solved
+    this speedrun) and `/problems/<shortname>` (statement, samples, the team's submissions and
+    a submit form). The list comes from the CSVs in `backend/data/`, so it makes no requests.
   - `submission_result.py` — `/submission/<id>`: verdict, points, test cases and compiler
     output. Verdicts in the tables open it in a dialog (`submission_result.js`, which gets
     `?fragment=1`). Test cases come from `Submission.details`, saved from December 2026 on.
@@ -120,6 +123,12 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   it returns `(max, breakpoints)`, or `None` on a bad shortname, which `/submit` rejects with
   "Invalid problem shortname". For a range, the breakpoints (score → difficulty) come from
   the graph on the problem's `/statistics` page and are stored on the submission.
+- `backend/scraping/statements.py` — fetches a problem's statement and pictures when somebody
+  opens it, cleans the HTML, and keeps it in `instance/statements/` (safe to delete) for a
+  week. One slow request at a time, so Kattis doesn't block the address the queue uses;
+  never make it crawl. Only for logged-in users. The token login in `.kattisrc` may only submit
+  and view submissions: every other page answers "Access denied." with it, so solved
+  problems can't be read from the Kattis account.
 - `backend/scraping/scrape_lengths.py` — rebuilds `backend/data/kattis_problems_by_length.csv`
   (statement lengths behind `/shortest-unsolved`), spreading the requests over ssh hosts:
   `python backend/scraping/scrape_lengths.py CACHE_DIR po knuth pobackup`. Re-run it before a

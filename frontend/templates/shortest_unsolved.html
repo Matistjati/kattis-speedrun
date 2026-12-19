@@ -39,7 +39,7 @@
             {% for p in problems %}
             <tr>
                 <td>{{ loop.index }}</td>
-                <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></td>
+                <td><a href="{{ url_for('problems.show_problem', shortname=p.shortname) }}">{{ p.name }}</a></td>
                 <td>{{ p.difficulty }}</td>
                 <td>{{ p.length_chars }} chars</td>
                 <td>{% if p.solution_bytes is not none %}{{ p.solution_bytes }} bytes <span class="muted">{{ p.solution_language }}</span>{% else %}–{% endif %}</td>

@@ -49,7 +49,7 @@
                 {% for s in submissions %}
                 <tr {% if s.result %}class="verdict-{{ s.result }}"{% endif %}>
                     <td class="col-num"><span class="diff-badge diff-{{ 'easy' if s.difficulty < 2.8 else 'medium' if s.difficulty < 5.5 else 'hard' }}">{{ '%.1f' % s.difficulty }}</span></td>
-                    <td class="col-wrap"><a href="https://open.kattis.com/problems/{{ s.problem }}" target="_blank" rel="noopener">{{ s.problem }}</a></td>
+                    <td class="col-wrap"><a href="{{ url_for('problems.show_problem', shortname=s.problem) }}">{{ s.problem }}</a></td>
                     <td class="col-user" title="{{ s.user }}">{{ s.user }}</td>
                     <td>{{ s.time }}</td>
                     <td {% if s.message %}title="{{ s.message }}"{% endif %}><a href="{{ url_for('submission_result.show', submission_id=s.id) }}" class="result-link">{{ s.verdict }}</a></td>

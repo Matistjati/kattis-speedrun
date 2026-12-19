@@ -493,6 +493,29 @@ form[action="/login"] .form-control { flex: 1; }
 }
 .dialog-close:hover { background: #ececf2; color: var(--text); }
 
+/* ── Problem list and problem page ──────────────────── */
+.problem-filter input[type="search"] { flex: 1 1 220px; max-width: 360px; font: inherit; padding: 8px 10px; border: 1px solid #cacaca; border-radius: 6px; }
+.pager { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.problem-facts { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+
+.problembody { max-width: 820px; margin: 24px 0; line-height: 1.6; overflow-wrap: break-word; }
+.problembody::after { content: ""; display: block; clear: both; }
+.problembody img { max-width: 100%; height: auto; }
+.problembody .illustration { float: right; margin: 0 0 12px 24px; max-width: 60%; }
+.problembody img.illustration { float: none; margin: 0; max-width: 100%; width: 100%; }
+.problembody .description { font-size: 0.8rem; color: var(--muted); }
+.problembody pre { margin: 0; overflow-x: auto; font: 14px/1.45 "Ubuntu Mono", ui-monospace, monospace; }
+.problembody table.tabular { width: auto; border: none; border-radius: 0; }
+.problembody table.tabular p { margin: 0; }
+.problembody table.sample { clear: both; table-layout: fixed; }
+.problembody table.sample td { vertical-align: top; border-bottom: none; }
+.problembody table.sample tr, .problembody table.sample tr:hover { background: none; }
+.problembody .tt, .problembody .ttfamily, .problembody tt { font-family: "Ubuntu Mono", ui-monospace, monospace; }
+.problembody .bfseries { font-weight: 700; }
+.sample-box { position: relative; margin: 0; }
+.sample-box .copy-code { position: absolute; top: 6px; right: 6px; }
+.sample-box pre { padding-right: 76px; min-height: 42px; }
+
 /* ── Controls above the problem list ────────────────── */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .difficulty-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -503,7 +526,7 @@ form[action="/login"] .form-control { flex: 1; }
 .flashes {
     list-style: none;
     padding: 0;
-    margin: 16px 0 0;
+    margin: 0 0 16px;
 }
 
 .flashes li {

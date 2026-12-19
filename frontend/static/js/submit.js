@@ -26,7 +26,7 @@ function inferFromFiles(files) {
     // Shortname from the first file's base name (Kattis shortnames are lowercase).
     const first = files[0].name;
     const base = first.replace(/\.[^.]+$/, '');
-    if (base) shortnameInput.value = base.toLowerCase();
+    if (base && shortnameInput.type !== 'hidden') shortnameInput.value = base.toLowerCase();
 
     // Language from the first recognised extension among the files.
     for (const f of files) {

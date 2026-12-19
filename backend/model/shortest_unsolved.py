@@ -54,7 +54,6 @@ def show():
             problems.append({
                 'shortname': shortname,
                 'name': row['name'],
-                'url': row['url'],
                 'length_chars': int(row['length_chars']),
                 'difficulty': row['difficulty'],
                 'solution_bytes': int(solution['bytes']) if solution else None,
