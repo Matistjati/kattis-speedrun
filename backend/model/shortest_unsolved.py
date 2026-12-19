@@ -15,7 +15,7 @@ _CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_proble
 _SOLUTIONS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_shortest_solutions.csv')
 
 
-SORTS = {'statement': 'Shortest statement', 'solution': 'Shortest solution', 'points': 'Most points'}
+SORTS = {'statement': 'Shortest statement', 'solution': 'Shortest solution', 'ratio': 'Points per byte'}
 
 
 @shortest_unsolved.route('/shortest-unsolved', methods=['GET'])
@@ -57,16 +57,17 @@ def show():
                 'url': row['url'],
                 'length_chars': int(row['length_chars']),
                 'difficulty': row['difficulty'],
-                'points_left': points_left,
-                'points_taken': submission.points if submission else 0,
                 'solution_bytes': int(solution['bytes']) if solution else None,
                 'solution_language': solution['language'] if solution else None,
+                # One solution is 0 bytes long; count it as 1.
+                'points_per_byte': points_left / max(int(solution['bytes']), 1) if solution else None,
             })
     # The CSV is already sorted by statement length, which then breaks ties here.
-    if sort == 'solution':
+    if sort != 'statement':
         problems = [p for p in problems if p['solution_bytes'] is not None]
+    if sort == 'solution':
         problems.sort(key=lambda p: p['solution_bytes'])
-    elif sort == 'points':
-        problems.sort(key=lambda p: -round(p['points_left'], 1))
+    elif sort == 'ratio':
+        problems.sort(key=lambda p: p['points_per_byte'], reverse=True)
     return render_template('shortest_unsolved.html', problems=problems[:20], sort=sort, sorts=SORTS,
                            min_difficulty=min_difficulty, max_difficulty=max_difficulty)

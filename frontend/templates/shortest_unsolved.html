@@ -30,9 +30,9 @@
                 <th>#</th>
                 <th>Problem</th>
                 <th>Difficulty</th>
-                <th>Points left</th>
                 <th>Statement</th>
                 <th>Shortest solution</th>
+                <th>Points per byte</th>
             </tr>
         </thead>
         <tbody>
@@ -41,9 +41,9 @@
                 <td>{{ loop.index }}</td>
                 <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></td>
                 <td>{{ p.difficulty }}</td>
-                <td>{{ '%.1f' % p.points_left }}{% if p.points_taken %} <span class="muted">({{ '%.1f' % p.points_taken }} taken)</span>{% endif %}</td>
                 <td>{{ p.length_chars }} chars</td>
                 <td>{% if p.solution_bytes is not none %}{{ p.solution_bytes }} bytes <span class="muted">{{ p.solution_language }}</span>{% else %}–{% endif %}</td>
+                <td>{{ '%.3f' % p.points_per_byte if p.points_per_byte is not none else '–' }}</td>
             </tr>
             {% else %}
             <tr><td colspan="6">No unsolved problems in that range.</td></tr>
