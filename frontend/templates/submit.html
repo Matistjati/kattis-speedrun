@@ -2,11 +2,14 @@
 
 {% block title %}Submit{% endblock %}
 
+{% block head %}
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
 {% block content %}
 <h1>Submit</h1>
 {% include '_submit_form.html' %}
 
-<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
 <script type="module">
     import { connectSocket } from "{{ url_for('static', filename='js/socketio.js') }}";
     connectSocket([['queue_data', refreshOpenResult], ['submission_progress', showProgress]]);

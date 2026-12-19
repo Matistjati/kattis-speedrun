@@ -2,9 +2,12 @@
 
 {% block title %}Shortest unsolved{% endblock %}
 
-{% block content %}
+{% block head %}
 <link rel="preload" as="fetch" crossorigin href="{{ url_for('problems.list_json', v=version) }}">
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
+{% block content %}
 <h1>Shortest unsolved</h1>
 <form id="unsolved-filter" class="problem-filter" data-list="{{ url_for('problems.list_json', v=version) }}" data-status="{{ url_for('problems.status_json') }}">
     <div class="controls">
@@ -38,6 +41,7 @@
 </table>
 </div>
 <div id="more"></div>
+{% include '_keep_rows.html' %}
 <script type="application/json" id="team-status">{{ status|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='js/shortest_unsolved.js') }}"></script>
 {% endblock %}

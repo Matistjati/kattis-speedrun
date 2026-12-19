@@ -63,7 +63,7 @@ form.addEventListener('reset', () => setTimeout(() => { update(); writeAddress()
 
 problems = await loadProblems(form.dataset.list);
 fromTyped = originFilter(form, problems);
-update();
+update(true);
 connectSocket([['queue_data', statusUpdates(form.dataset.status, status, (latest) => {
     status = latest;
     update(true);

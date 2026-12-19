@@ -3,8 +3,11 @@
 {% block title %}{{ name }}{% endblock %}
 {% block main_class %}wide{% endblock %}
 
-{% block content %}
+{% block head %}
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
+{% block content %}
 <div id="problem-warnings" role="status">{% include '_problem_warnings.html' %}</div>
 <div class="problem-page">
 <header class="problem-head">

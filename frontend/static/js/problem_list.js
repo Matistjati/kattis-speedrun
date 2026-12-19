@@ -85,7 +85,7 @@ export const ratioCell = (ratio) => element('td', ratio === null ? '–' : ratio
 // row(item, index) makes a <tr>.
 export function scrollingRows(body, more, row) {
     let items = [];
-    let shown = 0;
+    let shown = window.keptRows ?? 0;   // see _keep_rows.html
     const add = (count) => {
         body.append(...items.slice(shown, shown + count).map((item, i) => row(item, shown + i)));
         shown = Math.min(items.length, shown + count);

@@ -4,10 +4,13 @@
 
 {% block main_class %}wide{% endblock %}
 
-{% block content %}
+{% block head %}
 <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 <script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
+{% block content %}
 <h1>{{ speedrun.name }}</h1>
 <div class="tiles">
     <div class="tile"><span class="tile-label">Team total</span><span class="tile-value" id="team-total"></span></div>

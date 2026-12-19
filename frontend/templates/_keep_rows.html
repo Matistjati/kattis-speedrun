@@ -1,0 +1,41 @@
+{# Right after a list that a script fills. On a reload, or when coming back, it shows the rows
+   from last time until the new ones are there. Otherwise the page would be too short to be
+   scrolled for a moment: the top of it flashes, and the place in the list is lost. Not a file,
+   as it has to run before anything is painted. #}
+<script>
+(() => {
+    const MAX_SAVED = 1500000;   // characters; the browser gives 5 million to the whole site
+    const key = `rows:${location.pathname}`;
+    const body = document.querySelector('main tbody');
+    const texts = () => document.querySelectorAll('main [aria-live], main [data-count]');
+
+    // What is chosen by the address, as the list's script does again later.
+    const query = new URLSearchParams(location.search);
+    for (const input of document.querySelectorAll('main form :is([type="radio"], [type="checkbox"])')) {
+        if (query.has(input.name)) input.checked = query.getAll(input.name).includes(input.value);
+    }
+
+    try {
+        const saved = JSON.parse(sessionStorage.getItem(key));
+        const type = performance.getEntriesByType('navigation')[0]?.type;
+        if (saved?.search === location.search && (type === 'reload' || type === 'back_forward')) {
+            window.keptRows = saved.count;   // the script draws at least as many
+            body.innerHTML = saved.rows;
+            texts().forEach((element, i) => { element.textContent = saved.texts[i] ?? ''; });
+            scrollTo(0, saved.scroll);
+        }
+    } catch { /* not allowed */ }
+
+    addEventListener('pagehide', () => {
+        const count = body.rows.length;
+        let rows = body.innerHTML;
+        // Too much: only as high as they were.
+        if (rows.length > MAX_SAVED) rows = `<tr style="height: ${body.offsetHeight}px"></tr>`;
+        try {
+            sessionStorage.setItem(key, JSON.stringify({
+                search: location.search, scroll: scrollY, count, rows, texts: [...texts()].map((element) => element.textContent),
+            }));
+        } catch { /* full or not allowed */ }
+    });
+})();
+</script>

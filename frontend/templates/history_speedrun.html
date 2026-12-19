@@ -2,10 +2,13 @@
 
 {% block title %}{{ speedrun.name }}{% endblock %}
 
-{% block content %}
-<h1>{{ speedrun.name }}</h1>
+{% block head %}
 <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
+{% block content %}
+<h1>{{ speedrun.name }}</h1>
 {% if speedrun.start %}
 <p class="muted">{{ speedrun.start }} – {{ speedrun.end }} · {{ speedrun.participants }} participants · {{ speedrun.submissions }} submissions</p>
 {% endif %}

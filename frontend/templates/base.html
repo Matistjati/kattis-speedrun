@@ -9,6 +9,9 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Ubuntu:wght@300;400;500;700&family=Ubuntu+Mono&display=swap">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {# Scripts that the page's own inline ones need. In the middle of the page the browser would
+       wait for them with the top of it already painted. #}
+    {% block head %}{% endblock %}
 </head>
 <body>
     <nav class="navbar">

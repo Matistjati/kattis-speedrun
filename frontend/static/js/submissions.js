@@ -101,7 +101,7 @@ form.addEventListener('reset', () => setTimeout(() => { update(); writeAddress()
 
 add(JSON.parse(document.getElementById('submission-rows').textContent));
 readAddress();
-update();
+update(Math.max(CHUNK, window.keptRows ?? 0));   // see _keep_rows.html
 new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting) && shown < found.length) showMore();
 }, {rootMargin: '1200px'}).observe(document.getElementById('more'));

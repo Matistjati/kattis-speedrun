@@ -171,7 +171,7 @@ form.elements.language.append(...Object.keys(uses).sort((a, b) => uses[b] - uses
 fromTyped = originFilter(form, problems);
 
 readAddress();
-update();
+update(true);
 // Not on phones, where it would open the keyboard.
 if (matchMedia('(pointer: fine)').matches) form.elements.q.focus({preventScroll: true});
 

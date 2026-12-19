@@ -2,9 +2,12 @@
 
 {% block title %}Submissions{% endblock %}
 
-{% block content %}
+{% block head %}
 <script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+{% endblock %}
+
+{% block content %}
 <h1>Submissions</h1>
 <form id="submission-filter" class="problem-filter" data-list="{{ url_for('submissions.list_json') }}">
     <div class="controls">
@@ -43,6 +46,7 @@
 </table>
 </div>
 <div id="more"></div>
+{% include '_keep_rows.html' %}
 <script type="application/json" id="submission-rows">{{ rows|tojson }}</script>
 <script type="module" src="{{ url_for('static', filename='js/submissions.js') }}"></script>
 {% endblock %}

@@ -106,5 +106,5 @@ function showTokenWait() {
         element.textContent = seconds > 0 ? `· next submission token in ${seconds} s` : '';
     }
 }
-showTokenWait();
+document.addEventListener('DOMContentLoaded', showTokenWait);
 setInterval(showTokenWait, 1000);
