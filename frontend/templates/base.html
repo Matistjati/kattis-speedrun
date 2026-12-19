@@ -39,7 +39,7 @@
 
         {% block content %}{% endblock %}
     </main>
-    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90)] %}
+    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90), ('go-shower', 223)] %}
     <video class="lock-in-gif lock-in-{{ name }}" src="{{ url_for('static', filename='img/' ~ name ~ '.webm') }}" width="160" height="{{ height }}" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
     {% endfor %}
 </body>
