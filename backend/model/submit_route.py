@@ -2,7 +2,7 @@ import os
 import json
 import re
 
-from flask import render_template, request, redirect, url_for, flash, Blueprint
+from flask import current_app, render_template, request, redirect, url_for, flash, Blueprint
 from flask_login import LoginManager, login_required, current_user
 
 import submit
@@ -95,7 +95,8 @@ def show():
 
         db.session.add(submission)
         db.session.commit()
-        
+        current_app.queue.checker.news.set()
+
         emit_update_queue()
 
         notice = None

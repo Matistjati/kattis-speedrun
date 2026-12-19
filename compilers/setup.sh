@@ -8,7 +8,7 @@ for image in gcc:15.2.0 pypy:3.11-slim rust:1.96.1-slim eclipse-temurin:25-jdk n
              perl:5.40-slim ruby:4.0-slim php:8.5.4-cli-alpine bash:5.3 haskell:9.10-slim-bookworm; do
     docker image inspect "$image" >/dev/null 2>&1 || docker pull -q "$image" || failed=1
 done
-for name in go kotlin csharp; do
+for name in gcc go kotlin csharp; do
     docker image inspect "speedrun-$name" >/dev/null 2>&1 || docker build -q -t "speedrun-$name" "$name" || failed=1
 done
 exit $failed

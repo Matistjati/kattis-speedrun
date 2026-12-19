@@ -48,14 +48,15 @@ for name in sys.argv[1:]:
         sys.exit(1)
 '''
 
-_CPP = ('-g -O2 -o /tmp/out -std=gnu++23 -static -lrt -Wl,-u,_IO_wfile_doallocate '
+# Without Kattis' -g, which only makes it slower. For $HEADER see ready_header().
+_CPP = ('-O2 -o /tmp/out -std=gnu++23 -static -lrt -Wl,-u,_IO_wfile_doallocate '
         '-Wl,--whole-archive -lpthread -Wl,--no-whole-archive')
 
 # language: (image, exit code for an error in the program, file endings, command, how to
 # run it). "$@" is the files, $1 the main one. /src is read-only, /tmp is not.
 COMPILERS = {
     'Python 3': ('pypy:3.11-slim', 1, '.py .py3', 'pypy3 -c "$PYTHON_SYNTAX" "$@"', 'pypy3 "$1"'),
-    'C++': ('gcc:15.2.0', 1, '.cpp .cc .C .cxx .c++', f'g++ {_CPP} "$@"', '/tmp/out'),
+    'C++': ('speedrun-gcc', 1, '.cpp .cc .C .cxx .c++', f'g++ $HEADER {_CPP} "$@"', '/tmp/out'),
     'C': ('gcc:15.2.0', 1, '.c', 'gcc -g -O2 -o /tmp/out -std=gnu23 -static "$@" -lm', '/tmp/out'),
     'Rust': ('rust:1.96.1-slim', 1, '.rs',
              'rustc -C opt-level=3 -C target-cpu=native --crate-type bin --edition 2021 "$1" -o /tmp/out', '/tmp/out'),
@@ -174,6 +175,18 @@ def _sample_results(output):
     return results
 
 
+NOTHING_BEFORE = re.compile(r'\ufeff?(?>\s+|//.*|/\*[\s\S]*?\*/|#\s*pragma\s+GCC\b.*)*+#\s*include\s*<bits/stdc\+\+\.h>')
+
+
+def ready_header(code):
+    """g++'s option to start with the header that compilers/gcc has compiled beforehand, for
+    C++ that begins with it anyway. Without the option a #pragma before it, which many
+    templates have, makes gcc read all of the header again."""
+    if not NOTHING_BEFORE.match(code):
+        return ''
+    return '-include bits/extc++.h' if re.search(r'^\s*#\s*include\s*<bits/extc\+\+\.h>', code, re.M) else '-include bits/stdc++.h'
+
+
 def run(language, files, samples=()):
     """Returns (COMPILE_ERROR, compiler output), (CRASHED, (sample number, exit code,
     error output)), (MISMATCH, ([(sample number, output)], number of samples run)),
@@ -188,6 +201,7 @@ def run(language, files, samples=()):
     main = os.path.basename(submit.guess_mainfile(language, names)) if len(names) > 1 else names[0]
     names.sort(key=lambda name: name != main)
 
+    header = ready_header(dict(files)[main]) if language == 'C++' and len(names) == 1 else ''
     container = f'speedrun-check-{uuid.uuid4().hex}'
     with tempfile.TemporaryDirectory(prefix='speedrun-check-') as root:
         os.chmod(root, 0o755)   # the container has another user
@@ -209,7 +223,7 @@ def run(language, files, samples=()):
                 '--log-driver', 'none',
                 '-v', f'{root}/src:/src:ro', '-v', f'{root}/samples:/samples:ro', '-w', '/src',
                 '-e', 'HOME=/tmp', '-e', f'PYTHON_SYNTAX={PYTHON_SYNTAX}', '-e', f'SAMPLE_TIMEOUT={SAMPLE_TIMEOUT}',
-                '-e', f'MAX_OUTPUT={MAX_OUTPUT}',
+                '-e', f'MAX_OUTPUT={MAX_OUTPUT}', '-e', f'HEADER={header}',
                 '--entrypoint', 'timeout', image, '-s', 'KILL', str(TIMEOUT),
                 'sh', '-c', SCRIPT, 'sh', str(error), command, execute, *(f'/src/{name}' for name in names),
             ], stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT + 15)
@@ -240,6 +254,7 @@ class Checker:
         self.app = app
         self.lock = threading.Lock()   # one at a time
         self.passed = {}               # submission id -> whether Kattis may have it
+        self.news = threading.Event()  # set when there is something to test, to start at once
 
     def loop(self):
         while True:
@@ -255,7 +270,8 @@ class Checker:
             except (Exception, SystemExit) as exc:
                 # Nothing may kill the thread.
                 print(f'[check] unexpected error: {exc!r}')
-            time.sleep(0.5)
+            self.news.wait(0.5)
+            self.news.clear()
 
     def check(self, id):
         """Whether to send it. If not, it has got its verdict."""
