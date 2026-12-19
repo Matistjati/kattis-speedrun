@@ -1,0 +1,49 @@
+{# One submission's result: a page of its own, and the contents of the dialog. #}
+<div class="result" {% if not s.judged %}data-pending{% endif %}>
+    <h2>{{ s.problem_shortname }} <span class="result-verdict {% if result %}verdict-{{ result }}{% endif %}">{{ verdict }}</span></h2>
+    <p class="muted">{{ s.user.username }} · {{ time }} · {{ s.language }}</p>
+
+    <div class="tiles">
+        {% if points is not none and sent %}
+        <div class="tile"><span class="tile-label">Points</span><span class="tile-value">{{ '%.1f' % points }} <small>of {{ '%.1f' % s.problem_difficulty }}</small></span></div>
+        {% endif %}
+        {% if s.score is not none %}
+        <div class="tile"><span class="tile-label">Score</span><span class="tile-value">{{ '%g' % s.score }}</span></div>
+        {% endif %}
+        {% if s.run_time is not none and s.run_time >= 0 %}
+        <div class="tile"><span class="tile-label">CPU time</span><span class="tile-value">{{ s.run_time }} s</span></div>
+        {% endif %}
+        {% if tests %}
+        <div class="tile"><span class="tile-label">Tests passed</span><span class="tile-value">{{ passed }} <small>of {{ tests|length }}</small></span></div>
+        {% endif %}
+    </div>
+
+    {% if s.message %}<p class="result-message">{{ s.message }}</p>{% endif %}
+
+    {% if tests %}
+    <h3>Test cases</h3>
+    <ol class="tests">
+        {% for test in tests %}
+        {% set label = 'Test %d: %s' % (loop.index, test or 'not run') %}
+        <li class="test {{ 'test-ok' if test == 'Accepted' else 'test-bad' if test else 'test-skipped' }}" title="{{ label }}" aria-label="{{ label }}">{{ loop.index }}</li>
+        {% endfor %}
+    </ol>
+    {% for test in tests if test and test != 'Accepted' %}
+    {% if loop.first %}<p>First failed test: <strong>{{ tests.index(test) + 1 }}</strong>, {{ test }}</p>{% endif %}
+    {% endfor %}
+    {% elif not s.judged %}
+    <p class="muted">No verdict yet.</p>
+    {% elif sent and not feedback and not s.message %}
+    <p class="muted">No test case results are saved for this submission.</p>
+    {% endif %}
+
+    {% if feedback %}
+    <h3>Output from Kattis</h3>
+    <pre class="feedback">{{ feedback }}</pre>
+    {% endif %}
+
+    <p class="result-links">
+        {% if kattis_url %}<a href="{{ kattis_url }}" target="_blank" rel="noopener">Submission on Kattis</a>{% endif %}
+        <a href="https://open.kattis.com/problems/{{ s.problem_shortname }}" target="_blank" rel="noopener">Problem</a>
+    </p>
+</div>

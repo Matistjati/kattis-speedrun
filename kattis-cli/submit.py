@@ -344,6 +344,19 @@ def color(s, c):
     return f'\x1b[{c}m{s}\x1b[0m'
 
 
+def judgement_details(status):
+    """What Kattis shows about a finished submission besides the verdict:
+    {'tests': [result or None if it wasn't run, ...], 'feedback': compiler output or ''}."""
+    tests = [None if title.endswith('not checked') else title.split(': ', 1)[-1]
+             for title in re.findall(r'title="(Test case [^"]*)"', status.get('row_html') or '')]
+    feedback = ''
+    if status.get('feedback_html'):
+        root = fragment_fromstring(status['feedback_html'], create_parent=True)
+        blocks = root.findall('.//pre') or [root]
+        feedback = '\n'.join(block.text_content().strip() for block in blocks)
+    return {'tests': tests, 'feedback': feedback[:20000]}
+
+
 def show_judgement(submission_url, login_reply):
     deadline = time.time() + JUDGING_TIMEOUT
     while True:
@@ -414,7 +427,13 @@ def show_judgement(submission_url, login_reply):
                 cpu_time = ''
             if status_id != _COMPILE_ERROR_STATUS:
                 print(color(status_text, _GREEN_COLOR if success else _RED_COLOR))
-            return (_STATUS_MAP.get(status_id, f'Unknown status {status_id}'), cpu_time.replace("\xa0s", '').replace("s", ""), score)
+            try:
+                details = judgement_details(status)
+            except Exception as err:
+                # Nice to have; never worth losing a verdict over.
+                print(f"Couldn't read the details: {err!r}")
+                details = None
+            return (_STATUS_MAP.get(status_id, f'Unknown status {status_id}'), cpu_time.replace("\xa0s", '').replace("s", ""), score, details)
 
         time.sleep(0.25)
 
@@ -487,7 +506,7 @@ def submit(problem, files, on_submitted=None):
 def judgement(submission_id):
     """Wait for the verdict of something already submitted.
 
-    Returns (verdict, cpu_time, score, submission_id).
+    Returns (verdict, cpu_time, score, details, submission_id), see judgement_details().
     """
     cfg, login_reply = _login()
     submission_url = f"{get_url(cfg, 'submissionsurl', 'submissions')}/{submission_id}"
@@ -495,5 +514,5 @@ def judgement(submission_id):
         res = show_judgement(submission_url, login_reply)
     except requests.exceptions.RequestException as err:
         raise KattisUnavailable(f'Lost the connection while judging: {err}')
-    print(f"{res=}")
+    print(f"res={res[:3]}")
     return res + (submission_id,)

@@ -2,7 +2,7 @@ from flask import Blueprint, abort, redirect, render_template, url_for
 from sqlalchemy import func
 from sqlalchemy.orm import defer, joinedload
 
-from backend.data_emit.queue_data import _local_time, kattis_url, verdict_name
+from backend.data_emit.queue_data import _local_time, row_result, verdict_name
 from backend.scoring import Standings
 from backend.models import SpeedRun, Submission, current_speedrun, db
 
@@ -60,7 +60,7 @@ def show_speedrun(speedrun_id):
     submissions = (
         Submission.query
         .filter(Submission.speedrun_id == speedrun.id)
-        .options(defer(Submission.source_code), joinedload(Submission.user))
+        .options(defer(Submission.source_code), defer(Submission.details), joinedload(Submission.user))
         .order_by(Submission.time.desc())
         .all()
     )
@@ -68,7 +68,8 @@ def show_speedrun(speedrun_id):
         {
             'difficulty': s.problem_difficulty,
             'problem': s.problem_shortname,
-            'url': kattis_url(s),
+            'id': s.id,
+            'result': row_result(s),
             'user': s.user.username,
             'time': _local_time(s.time, '%d %b %H:%M'),
             'verdict': verdict_name(s),

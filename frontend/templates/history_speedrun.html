@@ -5,6 +5,7 @@
 {% block content %}
 <h1>{{ speedrun.name }}</h1>
 <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
 {% if speedrun.start %}
 <p class="muted">{{ speedrun.start }} – {{ speedrun.end }} · {{ speedrun.participants }} participants · {{ speedrun.submissions }} submissions</p>
 {% endif %}
@@ -46,12 +47,12 @@
             </thead>
             <tbody>
                 {% for s in submissions %}
-                <tr {% if s.score is not none %}class="verdict-{{ 'success' if s.score == 100 else 'failure' if s.score == 0 else 'partial' }}"{% endif %}>
+                <tr {% if s.result %}class="verdict-{{ s.result }}"{% endif %}>
                     <td class="col-num"><span class="diff-badge diff-{{ 'easy' if s.difficulty < 2.8 else 'medium' if s.difficulty < 5.5 else 'hard' }}">{{ '%.1f' % s.difficulty }}</span></td>
                     <td class="col-wrap"><a href="https://open.kattis.com/problems/{{ s.problem }}" target="_blank" rel="noopener">{{ s.problem }}</a></td>
                     <td class="col-user" title="{{ s.user }}">{{ s.user }}</td>
                     <td>{{ s.time }}</td>
-                    <td {% if s.message %}title="{{ s.message }}"{% endif %}>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.verdict }}</a>{% else %}{{ s.verdict }}{% endif %}</td>
+                    <td {% if s.message %}title="{{ s.message }}"{% endif %}><a href="{{ url_for('submission_result.show', submission_id=s.id) }}" class="result-link">{{ s.verdict }}</a></td>
                     <td class="col-num">{{ s.score if s.score is not none else '–' }}</td>
                     <td class="col-num">{{ s.run_time if s.run_time is not none else '–' }}</td>
                 </tr>

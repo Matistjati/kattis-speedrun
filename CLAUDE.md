@@ -93,6 +93,10 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_queue.py` — `/queue` page.
   - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
     all submissions).
+  - `submission_result.py` — `/submission/<id>`: verdict, points, test cases and compiler
+    output. Verdicts in the tables open it in a dialog (`submission_result.js`, which gets
+    `?fragment=1`). Test cases come from `Submission.details`, saved from December 2026 on.
+    Doesn't show the source code: the page is public.
   - `eventhandler.py` — the worker loop. Picks (`get_top_submission()`) first what Kattis
     already has but wasn't judged (a restart; needs no token), then the hardest of the live
     speedrun. A failing submission backs off so others get through, and becomes `ERROR` with
@@ -122,7 +126,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   `backend/data/kattis_shortest_solutions.csv` (the "Shortest solution" view) from
   ccc-bot's database on `po`. Takes seconds; run it after `scrape_lengths.py`.
 - `kattis-cli/submit.py` — vendored + customized: `submit(problem, files)` returns
-  `(verdict, cpu_time, score, kattis_submission_id)` (or an int = seconds until the next
+  `(verdict, cpu_time, score, details, kattis_submission_id)` (or an int = seconds until the next
   submission token), instead of acting as a CLI. `on_submitted` gets the Kattis id before
   judging starts, so the link is saved even if the app restarts meanwhile.
 - `frontend/` — Jinja templates (`base.html` is the shared layout/nav) and static

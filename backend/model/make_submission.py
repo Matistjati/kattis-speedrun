@@ -75,7 +75,7 @@ def submit_to_kattis(submission: Submission):
         db.session.commit()
         print(f"next token in {res} seconds")
         return False
-    verdict, cpu_time, score, _ = res
+    verdict, cpu_time, score, details, _ = res
 
     if not len(score):
         if verdict == 'Accepted':
@@ -93,6 +93,7 @@ def submit_to_kattis(submission: Submission):
     submission.status = get_status_name_from_value(verdict)
     submission.run_time = cpu_time
     submission.score = score
+    submission.details = json.dumps(details) if details else None
     submission.judged = True
     db.session.add(submission)
     db.session.commit()

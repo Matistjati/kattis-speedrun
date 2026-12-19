@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ s.problem_shortname }} by {{ s.user.username }}{% endblock %}
+
+{% block content %}
+{% include '_submission_result.html' %}
+{% endblock %}

@@ -30,13 +30,10 @@ const difficultyCell = (d) => {
 const problemCell = (shortname) =>
     `<td class="col-wrap"><a href="https://open.kattis.com/problems/${encodeURIComponent(shortname)}" target="_blank" rel="noopener">${escapeHtml(shortname)}</a></td>`;
 
-// Short verdict code, with the full name (or what went wrong) on hover. Links to the submission on
-// Kattis once there is one.
-const verdictCell = (verdict, url, message) => {
-    const text = VERDICT_ABBR[verdict] ?? verdict;
-    const content = url ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : text;
-    return `<td title="${escapeHtml(message || verdict)}">${content}</td>`;
-};
+// Short verdict code, with the full name (or what went wrong) on hover. Opens the
+// result, see submission_result.js.
+const verdictCell = (verdict, id, message) =>
+    `<td title="${escapeHtml(message || verdict)}"><a href="/submission/${id}" class="result-link">${VERDICT_ABBR[verdict] ?? verdict}</a></td>`;
 
 // "2 d 03:04:05", "03:04:05"
 function formatDuration(ms) {
@@ -86,7 +83,7 @@ function renderQueue(data) {
             ${problemCell(element.problem_shortname)}
             ${userCell(element.user_name)}
             <td>${element.submitted_at}</td>
-            ${verdictCell(element.status, element.kattis_url)}
+            ${verdictCell(element.status, element.id)}
         `;
         queue_element.appendChild(submission);
     });
@@ -98,14 +95,11 @@ function renderQueue(data) {
             ${problemCell(element.problem_shortname)}
             ${userCell(element.user_name)}
             <td>${element.submitted_at}</td>
-            ${verdictCell(element.verdict, element.kattis_url, element.message)}
+            ${verdictCell(element.verdict, element.id, element.message)}
             <td class="col-num">${element.score ?? '–'}</td>
             <td class="col-num">${element.run_time ?? '–'}</td>
         `;
-        if (element.score === null) submission.className = '';
-        else if (element.score == 100) submission.className = 'verdict-success';
-        else if (element.score == 0) submission.className = 'verdict-failure';
-        else submission.className = 'verdict-partial';
+        if (element.result) submission.className = `verdict-${element.result}`;
 
         judging_element.appendChild(submission);
     });

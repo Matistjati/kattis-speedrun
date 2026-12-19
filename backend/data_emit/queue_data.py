@@ -1,4 +1,4 @@
-from backend.models import User, Submission, current_speedrun
+from backend.models import Status, User, Submission, current_speedrun
 from backend.extensions import socketio
 from backend.scoring import Standings, epoch_ms
 from datetime import datetime, timezone
@@ -17,9 +17,23 @@ def kattis_url(submission):
 
 def verdict_name(submission):
     """The verdict to display. Kattis calls a partial score plain "Accepted"."""
-    if submission.score is not None and 0 < submission.score < 100:
+    if row_result(submission) == 'partial':
         return "Partially Accepted"
     return submission.status.value
+
+def row_result(submission):
+    """'success', 'partial' or 'failure' (how it is coloured), or None if it has no result."""
+    if submission.score is None:
+        return None
+    if submission.score == 0:
+        return 'failure'
+    if submission.score >= 100:
+        return 'success'
+    # Some problems are scored out of something else, like 1. Without breakpoints
+    # any accepted submission gets everything. Old speedruns didn't store those.
+    if submission.speedrun.shared_points and not submission.breakpoints and submission.status == Status.ACCEPTED:
+        return 'success'
+    return 'partial'
 
 def get_queue_emission_data():
     speedrun = current_speedrun()
@@ -38,6 +52,7 @@ def get_queue_emission_data():
             "user_name": User.query.get(submission.user_id).username,
             "submitted_at": _local_time(submission.time),
             "problem_difficulty": submission.problem_difficulty,
+            "id": submission.id,
             "status": submission.status.value,
             "kattis_url": kattis_url(submission),
         }
@@ -51,6 +66,8 @@ def get_queue_emission_data():
             "user_name": User.query.get(submission.user_id).username,
             "submitted_at": _local_time(submission.time),
             "problem_difficulty": submission.problem_difficulty,
+            "id": submission.id,
+            "result": row_result(submission),
             "verdict": verdict_name(submission),
             "message": submission.message,
             "run_time": submission.run_time,

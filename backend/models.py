@@ -80,6 +80,8 @@ class Submission(db.Model):
     status = db.Column(db.Enum(Status), default=Status.WAITING, nullable=False)
     run_time = db.Column(db.Float)
     score = db.Column(db.Float)
+    # JSON {"tests": [...], "feedback": "..."} from Kattis, see judgement_details()
+    details = db.Column(db.Text)
     judged = db.Column(db.Boolean, default=False, nullable=False)
 
     user = db.relationship('User', backref='submissions')

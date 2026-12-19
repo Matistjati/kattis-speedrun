@@ -19,6 +19,7 @@ from backend.model.submission_queue import submission_queue
 from backend.model.submit_route import submit_bp
 from backend.model.shortest_unsolved import shortest_unsolved
 from backend.model.history import history
+from backend.model.submission_result import submission_result
 from backend.data_emit.queue_data import STOCKHOLM, emit_update_queue
 
 
@@ -75,7 +76,7 @@ def create_app():
     login_manager.init_app(app)
     socketio.init_app(app)
 
-    for blueprint in [login, submission_queue, submit_bp, shortest_unsolved, history, logout]:
+    for blueprint in [login, submission_queue, submit_bp, shortest_unsolved, history, submission_result, logout]:
         app.register_blueprint(blueprint)
 
     @app.cli.command('init_db')

@@ -22,7 +22,7 @@ class Standings:
         submissions = (
             Submission.query
             .filter(Submission.speedrun_id == speedrun.id, Submission.judged == True)
-            .options(defer(Submission.source_code), joinedload(Submission.user))
+            .options(defer(Submission.source_code), defer(Submission.details), joinedload(Submission.user))
             .order_by(Submission.id)
             .all()
         )
@@ -65,6 +65,11 @@ class Standings:
             'events': [[epoch_ms(t), round(total, 2), name, problem, round(gain, 2)]
                        for t, total, name, problem, gain in self.timeline],
         }
+
+
+def points_of(submission):
+    """What a submission is worth by the rules of its speedrun."""
+    return (_shared_points if submission.speedrun.shared_points else _own_points)(submission)
 
 
 def _shared_points(submission):
