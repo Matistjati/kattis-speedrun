@@ -1,13 +1,17 @@
 """Tries submissions here before they go to Kattis, so that a typo doesn't cost a
-submission token: compiles them, and runs Python on the samples of the problem.
+submission token: compiles them, and runs them on the samples of the problem.
 
 Compilers and flags are those of https://open.kattis.com/languages, in the containers
-of compilers/setup.sh. Only a clear error stops a submission. Whenever the test itself
+of compilers/setup.sh. A clear error stops a submission, and so does another answer than
+that of a sample, which its author can overrule: many problems allow several answers.
+Interactive problems have no samples to run. Whenever the test itself
 doesn't work (no Docker or image, too slow, out of memory) Kattis gets to decide.
 """
 import json
+import math
 import os
 import re
+import signal
 import subprocess
 import tempfile
 import threading
@@ -24,10 +28,13 @@ from backend.scraping import statements
 
 TIMEOUT = 45         # seconds for everything, in the container
 SAMPLE_TIMEOUT = 5   # per sample
+MAX_OUTPUT = 10_000_000   # bytes per sample; more is for Kattis to judge
+MAX_SHOWN = 20_000        # characters of a text on the submission's page
 
 # What the scripts below exit with. Anything else says nothing about the program.
 COMPILE_ERROR = 3
 CRASHED = 4
+MISMATCH = 5   # only of run()
 
 # Python has no compiler of its own on that page, but Kattis does check the syntax.
 PYTHON_SYNTAX = r'''
@@ -43,38 +50,43 @@ for name in sys.argv[1:]:
 _CPP = ('-g -O2 -o /tmp/out -std=gnu++23 -static -lrt -Wl,-u,_IO_wfile_doallocate '
         '-Wl,--whole-archive -lpthread -Wl,--no-whole-archive')
 
-# language: (image, exit code for an error in the program, file endings, command).
-# "$@" is the files, $1 the main one. /src is read-only, /tmp is not.
+# language: (image, exit code for an error in the program, file endings, command, how to
+# run it). "$@" is the files, $1 the main one. /src is read-only, /tmp is not.
 COMPILERS = {
-    'Python 3': ('pypy:3.11-slim', 1, '.py .py3', 'pypy3 -c "$PYTHON_SYNTAX" "$@"'),
-    'C++': ('gcc:15.2.0', 1, '.cpp .cc .C .cxx .c++', f'g++ {_CPP} "$@"'),
-    'C': ('gcc:15.2.0', 1, '.c', 'gcc -g -O2 -o /tmp/out -std=gnu23 -static "$@" -lm'),
+    'Python 3': ('pypy:3.11-slim', 1, '.py .py3', 'pypy3 -c "$PYTHON_SYNTAX" "$@"', 'pypy3 "$1"'),
+    'C++': ('gcc:15.2.0', 1, '.cpp .cc .C .cxx .c++', f'g++ {_CPP} "$@"', '/tmp/out'),
+    'C': ('gcc:15.2.0', 1, '.c', 'gcc -g -O2 -o /tmp/out -std=gnu23 -static "$@" -lm', '/tmp/out'),
     'Rust': ('rust:1.96.1-slim', 1, '.rs',
-             'rustc -C opt-level=3 -C target-cpu=native --crate-type bin --edition 2021 "$1" -o /tmp/out'),
+             'rustc -C opt-level=3 -C target-cpu=native --crate-type bin --edition 2021 "$1" -o /tmp/out', '/tmp/out'),
     'Java': ('eclipse-temurin:25-jdk', 1, '.java',
-             'javac -J-Xmx700m -encoding UTF-8 -sourcepath /src -cp "/src/*" -d /tmp "$@"'),
-    'Kotlin': ('speedrun-kotlin', 1, '.kt', 'kotlinc -J-Xmx700m -d /tmp/out "$@"'),
+             'javac -J-Xmx700m -encoding UTF-8 -sourcepath /src -cp "/src/*" -d /tmp "$@"',
+             'java -Xmx700m -Xss64m -XX:+UseSerialGC -cp "/tmp:/src/*" "$(basename "$1" .java)"'),
+    'Kotlin': ('speedrun-kotlin', 1, '.kt', 'kotlinc -J-Xmx700m -d /tmp/out "$@"',
+               'kotlin -J-Xmx700m -J-Xss64m -cp /tmp/out "$(basename /tmp/out/*Kt.class .class)"'),
     'C#': ('speedrun-csharp', 1, '.cs',
-           'cp -r /project /tmp/ && cp "$@" /tmp/project/ && cd /tmp/project && dotnet build --no-restore -v quiet --configuration Release'),
-    'Go': ('speedrun-go', 1, '.go', 'go build -o /tmp/out "$@"'),
+           'cp -r /project /tmp/ && cp "$@" /tmp/project/ && cd /tmp/project && dotnet build --no-restore -v quiet --configuration Release',
+           'dotnet /tmp/project/bin/Release/net*/kattis.dll'),
+    'Go': ('speedrun-go', 1, '.go', 'go build -o /tmp/out "$@"', '/tmp/out'),
     'Haskell': ('haskell:9.10-slim-bookworm', 1, '.hs',
-                'ghc -v0 -O2 -ferror-spans -threaded -rtsopts -outputdir /tmp/o -o /tmp/out "$@"'),
-    'JavaScript (Node.js)': ('node:24-alpine', 1, '.js', 'node -c "$@"'),
-    'Ruby': ('ruby:4.0-slim', 1, '.rb', 'for f in "$@"; do ruby -c "$f" || exit; done'),
-    'Perl': ('perl:5.40-slim', 255, '.pl .pm', 'perl -c "$1"'),
+                'ghc -v0 -O2 -ferror-spans -threaded -rtsopts -outputdir /tmp/o -o /tmp/out "$@"', '/tmp/out'),
+    'JavaScript (Node.js)': ('node:24-alpine', 1, '.js', 'node -c "$@"', 'node "$1"'),
+    'Ruby': ('ruby:4.0-slim', 1, '.rb', 'for f in "$@"; do ruby -c "$f" || exit; done', 'ruby "$1"'),
+    'Perl': ('perl:5.40-slim', 255, '.pl .pm', 'perl -c "$1"', 'perl "$1"'),
     'PHP': ('php:8.5.4-cli-alpine', 255, '.php',
-            'for f in "$@"; do php -n -d display_errors=stderr -d html_errors=0 -l "$f" || exit; done'),
-    'Bash': ('bash:5.3', 2, '.sh', 'bash -n "$@"'),
+            'for f in "$@"; do php -n -d display_errors=stderr -d html_errors=0 -l "$f" || exit; done',
+            'php -n -d display_errors=stderr -d html_errors=0 -d memory_limit=-1 "$1"'),
+    'Bash': ('bash:5.3', 2, '.sh', 'bash -n "$@"', 'bash "$1"'),
 }
 
 # The test's fault, or possibly: Kattis may have the header or module.
 NOT_SURE = re.compile(
     r"Killed signal|No space left on device|Cannot allocate memory|OutOfMemoryError|internal compiler error|"
-    r"Read-only file system|No such file or directory|Could not find module|Can't locate \S+ in @INC")
+    r"Could not find or load main class|Read-only file system|No such file or directory|Could not find module|Can't locate \S+ in @INC")
 
-# $1 is the exit code for an error, $2 the command, then come the files.
+# $1 is the exit code for an error, $2 the command, $3 how to run it, then come the files.
+# Prints the compiler's output, or "<sample> <exit code> <bytes>\n<output>" per sample.
 SCRIPT = r'''
-error=$1; command=$2; shift 2
+error=$1; command=$2; run=$3; shift 3
 ulimit -s unlimited 2>/dev/null
 (eval "$command") > /tmp/output 2>&1
 code=$?
@@ -83,24 +95,31 @@ if [ $code != 0 ]; then
     [ $code = "$error" ] && exit 3
     exit 9
 fi
+report() {
+    echo "$(basename "$input") $code $(wc -c < "$1")"
+    cat "$1"
+}
 for input in /samples/*; do
     [ -f "$input" ] || break
-    timeout -s KILL $SAMPLE_TIMEOUT pypy3 "$1" < "$input" 2> /tmp/output > /dev/null
+    timeout -s KILL $SAMPLE_TIMEOUT sh -c "exec $run" sh "$@" < "$input" 2> /tmp/output > /tmp/answer
     code=$?
     # Too slow or too large; that's for Kattis.
     [ $code = 137 ] && exit 0
+    [ "$(wc -c < /tmp/answer)" -gt $MAX_OUTPUT ] && exit 0
     if [ $code != 0 ]; then
-        echo "$(basename "$input") $code"
-        tail -c 20000 /tmp/output
+        tail -c 20000 /tmp/output > /tmp/end
+        report /tmp/end
         exit 4
     fi
+    report /tmp/answer
 done
 exit 0
 '''
 
 
 def samples_of(html):
-    """The sample inputs of a statement, [] for interactive problems."""
+    """The samples of a statement: [(input, output)], [] for interactive problems. The
+    output is None if there is no text to compare with."""
     if not html or re.search('interacti(ve|on)', html, re.I):
         return []
     samples = []
@@ -110,18 +129,53 @@ def samples_of(html):
         if len(titles) != 2 or not titles[0].startswith('Sample Input') or len(cells) != 2:
             return []
         # A line break right after <pre> isn't part of the text. No <pre>: no input.
-        samples.append(''.join(re.sub(r'^\r?\n', '', pre.text_content()) for pre in cells[0].xpath('.//pre')))
+        texts = [''.join(re.sub(r'^\r?\n', '', pre.text_content()) for pre in cell.xpath('.//pre')) for cell in cells]
+        samples.append((texts[0], texts[1] if texts[1].strip() else None))
     return samples
+
+
+DECIMAL = re.compile(r'[+-]?(\d+\.\d*|\.\d+|\d+(?=[eE]))([eE][+-]?\d+)?')
+
+
+def has_decimals(samples):
+    return any(DECIMAL.fullmatch(word) for _, expected in samples if expected for word in expected.split())
+
+
+def same_output(output, expected, decimals=True):
+    """Compares like Kattis' usual checker: only the words, in any case. How exact decimals
+    must be depends on the problem, so those only have to be close. decimals: whether the
+    problem has any, then 16.0 is as good as 16."""
+    def same(word, wanted):
+        if word.lower() == wanted.lower():
+            return True
+        if not decimals:
+            return False
+        try:
+            return math.isclose(float(word), float(wanted), rel_tol=1e-4, abs_tol=1e-4)
+        except ValueError:
+            return False
+    output, expected = output.split(), expected.split()
+    return len(output) == len(expected) and all(map(same, output, expected))
+
+
+def _sample_results(output):
+    """What SCRIPT printed for the samples: [(number, exit code, text)]."""
+    results = []
+    while output:
+        first, _, output = output.partition(b'\n')
+        number, code, size = map(int, first.split())
+        results.append((number, code, output[:size].decode('utf-8', 'replace')))
+        output = output[size:]
+    return results
 
 
 def run(language, files, samples=()):
     """Returns (COMPILE_ERROR, compiler output), (CRASHED, (sample number, exit code,
-    error output)), or None when nothing is wrong or nothing can be said."""
+    error output)), (MISMATCH, [(sample number, output)]), or None when nothing is wrong
+    or nothing can be said. samples: as from samples_of()."""
     if language not in COMPILERS:
         return None
-    if language != 'Python 3':
-        samples = ()
-    image, error, endings, command = COMPILERS[language]
+    image, error, endings, command, execute = COMPILERS[language]
     names = [name for name, _ in files if os.path.splitext(name)[1] in endings.split()]
     if not names:
         return None
@@ -131,7 +185,7 @@ def run(language, files, samples=()):
     container = f'speedrun-check-{uuid.uuid4().hex}'
     with tempfile.TemporaryDirectory(prefix='speedrun-check-') as root:
         os.chmod(root, 0o755)   # the container has another user
-        for directory, contents in (('src', files), ('samples', [(f'{i:03}', text) for i, text in enumerate(samples, 1)])):
+        for directory, contents in (('src', files), ('samples', [(f'{i:03}', text) for i, (text, _) in enumerate(samples, 1)])):
             os.mkdir(os.path.join(root, directory), 0o755)
             for name, text in contents:
                 path = os.path.join(root, directory, name)
@@ -149,8 +203,9 @@ def run(language, files, samples=()):
                 '--log-driver', 'none',
                 '-v', f'{root}/src:/src:ro', '-v', f'{root}/samples:/samples:ro', '-w', '/src',
                 '-e', 'HOME=/tmp', '-e', f'PYTHON_SYNTAX={PYTHON_SYNTAX}', '-e', f'SAMPLE_TIMEOUT={SAMPLE_TIMEOUT}',
+                '-e', f'MAX_OUTPUT={MAX_OUTPUT}',
                 '--entrypoint', 'timeout', image, '-s', 'KILL', str(TIMEOUT),
-                'sh', '-c', SCRIPT, 'sh', str(error), command, *(f'/src/{name}' for name in names),
+                'sh', '-c', SCRIPT, 'sh', str(error), command, execute, *(f'/src/{name}' for name in names),
             ], stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT + 15)
         except subprocess.TimeoutExpired:
             subprocess.run(['docker', 'kill', container], capture_output=True, timeout=15)
@@ -159,12 +214,16 @@ def run(language, files, samples=()):
     output = done.stdout.decode('utf-8', 'replace').strip()
     if done.returncode == COMPILE_ERROR and not NOT_SURE.search(output):
         return COMPILE_ERROR, output
-    if done.returncode == CRASHED:
-        first, _, output = output.partition('\n')
-        number, code = first.split()
-        return CRASHED, (int(number), int(code), output.strip())
-    if done.returncode:
-        print(f'[check] {language}: no answer, exit {done.returncode}: {(output or done.stderr.decode("utf-8", "replace"))[-300:]!r}')
+    if done.returncode in (0, CRASHED):
+        results = _sample_results(done.stdout)
+        if done.returncode == CRASHED:
+            number, code, text = results[-1]
+            return None if NOT_SURE.search(text) and language != 'Python 3' else (CRASHED, (number, code, text.strip()))
+        decimals = has_decimals(samples)
+        wrong = [(number, text) for number, _, text in results
+                 if samples[number - 1][1] is not None and not same_output(text, samples[number - 1][1], decimals)]
+        return (MISMATCH, wrong) if wrong else None
+    print(f'[check] {language}: no answer, exit {done.returncode}: {(output or done.stderr.decode("utf-8", "replace"))[-300:]!r}')
     return None
 
 
@@ -215,7 +274,7 @@ class Checker:
         if details and json.loads(details).get('skip_check'):
             return True
         samples = []
-        if language == 'Python 3':
+        if language in COMPILERS:
             try:
                 samples = samples_of(statements.get_statement(os.path.join(self.app.instance_path, 'statements'), shortname)['html'])
             except (statements.NotFound, statements.Unavailable) as exc:
@@ -233,16 +292,31 @@ class Checker:
         if kind == COMPILE_ERROR:
             submission.status = Status.COMPILE_ERROR
             submission.message = "Didn't compile here, so it wasn't sent to Kattis."
-            case = {'title': None, 'sections': [{'title': 'Compiler output', 'text': output}]}
-        else:
+            cases = [{'title': None, 'sections': [{'title': 'Compiler output', 'text': output}]}]
+        elif kind == CRASHED:
             number, code, output = output
             submission.status = Status.RUN_TIME_ERROR
             submission.message = f"Crashed on sample {number} here, so it wasn't sent to Kattis."
-            case = {'title': None, 'sections': [
-                {'title': f'Sample input {number}', 'text': samples[number - 1]},
-                {'title': f'Error output, exit code {code}', 'text': output},
-            ]}
-        submission.details = json.dumps({'stopped_here': True, 'hints': {'general': [], 'cases': [case]}})
+            reason = f' ({signal.strsignal(code - 128)})' if 128 < code < 128 + signal.SIGSYS else ''
+            cases = [{'title': None, 'sections': [
+                {'title': f'Sample input {number}', 'text': samples[number - 1][0]},
+                {'title': f'Error output, exit code {code}{reason}', 'text': output},
+            ]}]
+        else:
+            numbers = ', '.join(str(number) for number, _ in output)
+            submission.status = Status.SAMPLE_MISMATCH
+            submission.message = (f"Doesn't match sample {'output' if len(output) == 1 else 'outputs'} {numbers}, so it wasn't sent to "
+                                  'Kattis. If the problem allows several answers, send it anyway.')[:256]
+            cases = [{'title': f'Sample {number}' if len(output) > 1 else None, 'sections': [
+                {'title': f'Sample input {number}', 'text': samples[number - 1][0]},
+                {'title': 'Your output', 'text': text},
+                {'title': 'Sample output', 'text': samples[number - 1][1]},
+            ]} for number, text in output]
+        for case in cases:
+            for section in case['sections']:
+                if len(section['text']) > MAX_SHOWN:
+                    section['text'] = section['text'][:MAX_SHOWN] + '\n[...]'
+        submission.details = json.dumps({'stopped_here': True, 'hints': {'general': [], 'cases': cases}})
         submission.score = 0
         submission.run_time = -1
         submission.judged = True

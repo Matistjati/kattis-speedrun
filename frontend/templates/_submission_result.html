@@ -1,6 +1,6 @@
 {# One submission's result: a page of its own, and the contents of the dialog. #}
 {% macro code_box(title, text) %}
-<div class="source {{ 'half' if title in ('Your output', 'Reference answer') }}">
+<div class="source {{ 'half' if title in ('Your output', 'Reference answer', 'Sample output') }}">
     <div class="source-head"><span>{{ title }}</span><button type="button" class="copy-code">Copy</button></div>
     <pre><code>{{ text }}</code>{% if not text.strip() %}<span class="muted">(empty)</span>{% endif %}</pre>
 </div>

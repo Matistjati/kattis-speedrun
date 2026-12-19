@@ -55,7 +55,9 @@ class Status(Enum):
     TIME_LIMIT_EXCEEDED = "Time Limit Exceeded"
     ILLEGAL_FUNCTION = "Illegal Function"
     WRONG_ANSWER = "Wrong Answer"
-    ALREADY_SOLVED = "Already Solved"  # never sent to Kattis
+    # Never sent to Kattis:
+    ALREADY_SOLVED = "Already Solved"
+    SAMPLE_MISMATCH = "Sample Mismatch"  # see compile_check.py
 
 
 def get_status_name_from_value(value: str) -> str:

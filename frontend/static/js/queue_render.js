@@ -14,6 +14,7 @@ const VERDICT_ABBR = {
     'Judge Error': 'JE',
     'Illegal Function': 'IF',
     'Already Solved': 'Skipped',
+    'Sample Mismatch': 'Sample',
 };
 
 // Usernames and error messages are whatever people typed: never put them in

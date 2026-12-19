@@ -116,14 +116,16 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     itself is down it just waits. Queued submissions to a problem with no points left become
     `ALREADY_SOLVED` without being sent (`/submit` refuses them up front). Doesn't contact Kattis while `next_token_at` is ahead.
   - `compile_check.py` — tests submissions here before they cost a token: compiles them (or
-    checks the syntax) with Kattis' versions and flags, and runs Python on the statement's
-    samples, where only a crash counts, not a wrong answer. Runs in locked-down Docker
+    checks the syntax) with Kattis' versions and flags, and runs them on the statement's
+    samples (not for interactive problems). A crash stops them, and so does another output than
+    the sample's (`SAMPLE_MISMATCH`; compared like Kattis' default validator, decimals
+    leniently). That one is only a warning, since many problems allow several answers. Runs in locked-down Docker
     containers (images: `compilers/setup.sh`, run by `deploy.sh`), one at a time, also while
     there is no token. Fails open: no Docker, no image, a timeout or anything unclear, and
     Kattis decides. A stopped submission has `details.stopped_here` and a "Send to Kattis
     anyway" button, which queues a copy with `details.skip_check`. Keep the versions in step
     with https://open.kattis.com/languages. After changing it, replay accepted submissions
-    through `run()`: none may be stopped.
+    through `run()`: none may be stopped, other than mismatches where several answers are right.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
     (uploads keep their filenames so Kattis detects the main file/language; pasted code is
     `solution` + `SUFFIX_MAP`, or the class name for Java), then calls `submit.submit()`.
