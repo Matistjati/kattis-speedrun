@@ -47,9 +47,9 @@ def show():
             if max_difficulty is not None and difficulty > max_difficulty:
                 continue
             submission = best.get(shortname)
-            points_left = submission.problem_difficulty - submission.points if submission else difficulty
-            if points_left < 0.05:
+            if submission and submission.is_full_solve:
                 continue
+            points_left = submission.points_left if submission else difficulty
             solution = solutions.get(shortname)
             problems.append({
                 'shortname': shortname,

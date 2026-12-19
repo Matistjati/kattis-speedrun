@@ -91,10 +91,11 @@ function renderQueue(data) {
             ${userCell(element.user_name)}
             <td>${element.submitted_at}</td>
             ${verdictCell(element.verdict, element.kattis_url, element.message)}
-            <td class="col-num">${element.score}</td>
-            <td class="col-num">${element.run_time}</td>
+            <td class="col-num">${element.score ?? '–'}</td>
+            <td class="col-num">${element.run_time ?? '–'}</td>
         `;
-        if (element.score == 100) submission.className = 'verdict-success';
+        if (element.score === null) submission.className = '';
+        else if (element.score == 100) submission.className = 'verdict-success';
         else if (element.score == 0) submission.className = 'verdict-failure';
         else submission.className = 'verdict-partial';
 

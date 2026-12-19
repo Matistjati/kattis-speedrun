@@ -2,8 +2,9 @@ import time
 from datetime import datetime
 
 import submit
+from sqlalchemy.orm import defer
 
-from backend.models import get_top_submission, Status, Submission, db, current_speedrun
+from backend.models import get_full_solve, get_top_submission, Status, Submission, db, current_speedrun
 from backend.model.make_submission import submit_to_kattis
 from backend.data_emit.queue_data import emit_update_queue
 
@@ -30,6 +31,7 @@ class EventHandler:
             time.sleep(1)
 
     def judge_next(self):
+        self._skip_solved()
         now = time.time()
         if now < self.paused_until:
             return
@@ -67,6 +69,22 @@ class EventHandler:
                 self.retry_at[id] = time.time() + 10 * self.failures[id]
                 self._put_back(id)
         emit_update_queue()
+
+    def _skip_solved(self):
+        """Don't spend tokens on queued submissions that can't add any points."""
+        waiting = Submission.query.filter_by(judged=False, submission_id=None).options(defer(Submission.source_code)).all()
+        skipped = False
+        for submission in waiting:
+            solve = get_full_solve(submission.speedrun_id, submission.problem_shortname)
+            if solve:
+                print(f"[queue] skipping {submission.id}, {submission.problem_shortname} is already solved")
+                submission.status = Status.ALREADY_SOLVED
+                submission.message = f"Already solved by {solve.user.username}"
+                submission.judged = True
+                skipped = True
+        if skipped:
+            db.session.commit()
+            emit_update_queue()
 
     def _put_back(self, id):
         db.session.rollback()

@@ -95,7 +95,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     already has but wasn't judged (a restart; needs no token), then the hardest of the live
     speedrun. A failing submission backs off so others get through, and becomes `ERROR` with
     a `message` after 3 tries, or at once if no file has a known extension. When Kattis
-    itself is down it just waits. Doesn't contact Kattis while `next_token_at` is ahead.
+    itself is down it just waits. Queued submissions to a problem with no points left become
+    `ALREADY_SOLVED` without being sent (`/submit` refuses them up front). Doesn't contact Kattis while `next_token_at` is ahead.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
     (multi-file keeps real filenames so Kattis detects the main file/language; textarea
     uses `SUFFIX_MAP`, incl. Rust `.rs`), then calls `submit.submit()`.

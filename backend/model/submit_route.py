@@ -8,7 +8,7 @@ from flask_login import LoginManager, login_required, current_user
 import submit
 
 from backend.model.make_submission import SUFFIX_MAP
-from backend.models import db, User, Submission, current_speedrun
+from backend.models import db, User, Submission, current_speedrun, get_full_solve
 from backend.scraping.get_difficulty import get_difficulty
 from backend.data_emit.queue_data import emit_update_queue
 from backend.extensions import socketio
@@ -37,6 +37,11 @@ def show():
 
         if not re.fullmatch(r'[a-z0-9]+', shortname):
             flash('Invalid problem shortname.', 'error')
+            return redirect(url_for('submit.show'))
+
+        solve = get_full_solve(current_speedrun().id, shortname)
+        if solve:
+            flash(f'{shortname} is already solved by {solve.user.username}.', 'error')
             return redirect(url_for('submit.show'))
 
         # Prefer uploaded files (single or multi); fall back to the code textarea.
@@ -68,6 +73,9 @@ def show():
             return redirect(url_for('submit.show'))
         difficulty, breakpoints = found
 
+        queued = Submission.query.filter_by(
+            speedrun_id=current_speedrun().id, problem_shortname=shortname, judged=False).first()
+
         submission = Submission(
             problem_shortname=shortname,
             language=language,
@@ -84,6 +92,9 @@ def show():
         emit_update_queue()
 
         flash('Submission successful!', 'success')
+        if queued:
+            flash(f'{queued.user.username} also has {shortname} in the queue. '
+                  'Yours is skipped if theirs gets all the points.', 'info')
         return redirect(url_for('submit.show'))
 
     return render_template('submit.html')

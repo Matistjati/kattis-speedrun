@@ -48,6 +48,7 @@ class Status(Enum):
     TIME_LIMIT_EXCEEDED = "Time Limit Exceeded"
     ILLEGAL_FUNCTION = "Illegal Function"
     WRONG_ANSWER = "Wrong Answer"
+    ALREADY_SOLVED = "Already Solved"  # never sent to Kattis
 
 
 def get_status_name_from_value(value: str) -> str:
@@ -91,12 +92,29 @@ class Submission(db.Model):
         return max(difficulty for score, difficulty in breakpoints
                    if self.score >= score or score == breakpoints[0][0])
 
+    @property
+    def points_left(self):
+        """What a better submission to the same problem could still add."""
+        return self.problem_difficulty - self.points
+
+    @property
+    def is_full_solve(self):
+        return self.status == Status.ACCEPTED and self.points_left < 0.05
+
     def __repr__(self):
         return f'<Submission {self.id} by {self.user_id} for {self.problem_shortname}>'
 
 
 def current_speedrun():
     return SpeedRun.query.order_by(SpeedRun.id.desc()).first()
+
+
+def get_full_solve(speedrun_id, shortname):
+    """The submission that took all points of a problem, or None."""
+    best = Submission.query.filter_by(
+        speedrun_id=speedrun_id, problem_shortname=shortname, status=Status.ACCEPTED, judged=True,
+    ).order_by(Submission.score.desc(), Submission.id).first()
+    return best if best and best.is_full_solve else None
 
 
 def get_top_submission(skip=(), only_submitted=False):
