@@ -49,18 +49,26 @@ function formatDuration(ms) {
 
 let clock = null;
 
-// The tiles that count down; runs every second between updates.
+// [label, value] of the time tile, or null when neither start nor end is set.
+function speedrunTime(now) {
+    const {starts_at, ends_at} = clock;
+    if (starts_at && now < starts_at) return ['Starts in', formatDuration(starts_at - now)];
+    if (ends_at) return now < ends_at ? ['Ends in', formatDuration(ends_at - now)] : ['Speedrun', 'Ended'];
+    return starts_at ? ['Time elapsed', formatDuration(now - starts_at)] : null;
+}
+
+// The tiles that count; runs every second between updates.
 function tick() {
     if (!clock) return;
     const now = Date.now() + clock.offset;
     const token_wait = clock.next_token_at - now;
     document.getElementById('token-countdown').textContent =
         clock.next_token_at && token_wait > 0 ? `in ${Math.ceil(token_wait / 1000)} s` : 'Available';
-    document.getElementById('end-tile').hidden = !clock.ends_at;
-    if (clock.ends_at) {
-        const ended = clock.ends_at <= now;
-        document.getElementById('end-label').textContent = ended ? 'Speedrun' : 'Ends in';
-        document.getElementById('end-countdown').textContent = ended ? 'Ended' : formatDuration(clock.ends_at - now);
+    const time = speedrunTime(now);
+    document.getElementById('time-tile').hidden = !time;
+    if (time) {
+        document.getElementById('time-label').textContent = time[0];
+        document.getElementById('time-value').textContent = time[1];
     }
 }
 setInterval(tick, 1000);
@@ -113,7 +121,7 @@ function renderQueue(data) {
 
     document.getElementById('team-total').textContent = Number(data["team_total"]).toFixed(1);
     // Count by the server's clock; the visitor's may be off.
-    clock = {offset: data["now"] - Date.now(), next_token_at: data["next_token_at"], ends_at: data["ends_at"]};
+    clock = {offset: data["now"] - Date.now(), next_token_at: data["next_token_at"], starts_at: data["starts_at"], ends_at: data["ends_at"]};
     tick();
 
     drawPointsChart(document.getElementById('points-chart'), {...data["chart"], end: data["chart"].end ?? data["now"]});

@@ -37,6 +37,11 @@ def _add_times(conn):
     return "Added end times and token times."
 
 
+def _add_start(conn):
+    conn.execute("ALTER TABLE speedrun ADD COLUMN starts_at DATETIME")
+    return "Added start times."
+
+
 def _drop_pins(conn):
     """PINs were tried for an hour in December 2026."""
     conn.execute('ALTER TABLE "user" DROP COLUMN pin_hash')
@@ -54,8 +59,9 @@ def upgrade_db(path):
         columns = _columns(conn, 'submission')
         single_run = 'speedrun_id' not in columns
         has_times = 'ends_at' in _columns(conn, 'speedrun')
+        has_start = 'starts_at' in _columns(conn, 'speedrun')
         has_pins = 'pin_hash' in _columns(conn, 'user')
-        if not single_run and 'breakpoints' in columns and has_times and not has_pins:
+        if not single_run and 'breakpoints' in columns and has_times and has_start and not has_pins:
             return "Database is already up to date."
 
         backup_path = f"{path}.bak-{datetime.now():%Y%m%d-%H%M%S}"
@@ -72,6 +78,8 @@ def upgrade_db(path):
                 done.append(_add_shared_points(conn, live_run=not single_run))
             if not has_times:
                 done.append(_add_times(conn))
+            if not has_start:
+                done.append(_add_start(conn))
             if has_pins:
                 done.append(_drop_pins(conn))
             conn.execute("COMMIT")

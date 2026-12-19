@@ -26,6 +26,7 @@ class Standings:
             .order_by(Submission.id)
             .all()
         )
+        self.starts_at = speedrun.starts_at
         self.first_time = min((s.time for s in submissions), default=None)
         self.last_time = max((s.time for s in submissions), default=None)
         points = _shared_points if speedrun.shared_points else _own_points
@@ -59,7 +60,7 @@ class Standings:
     def chart(self, end=None):
         """What chart.js needs. Times are in ms; end is None for "until now"."""
         return {
-            'start': epoch_ms(self.first_time),
+            'start': epoch_ms(self.starts_at or self.first_time),
             'end': epoch_ms(end),
             'events': [[epoch_ms(t), round(total, 2), name, problem, round(gain, 2)]
                        for t, total, name, problem, gain in self.timeline],

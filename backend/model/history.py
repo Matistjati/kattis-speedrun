@@ -21,12 +21,13 @@ def _summary(speedrun):
         .filter(Submission.speedrun_id == speedrun.id)
         .one()
     )
+    start = speedrun.starts_at or first
     return {
         'id': speedrun.id,
         'name': speedrun.name,
         'submissions': count,
         'participants': users,
-        'start': _local_time(first, '%d %b %Y %H:%M') if first else None,
+        'start': _local_time(start, '%d %b %Y %H:%M') if start else None,
         'end': _local_time(last, '%d %b %Y %H:%M') if last else None,
         'leaderboard': standings.scores,
         'total': standings.total,

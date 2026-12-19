@@ -62,6 +62,7 @@ def get_queue_emission_data():
     data["pending"].sort(key=lambda x: x["problem_difficulty"], reverse=True)
     data["now"] = epoch_ms(datetime.utcnow())
     data["next_token_at"] = epoch_ms(speedrun.next_token_at)
+    data["starts_at"] = epoch_ms(speedrun.starts_at)
     data["ends_at"] = epoch_ms(speedrun.ends_at)
 
     standings = Standings(speedrun)

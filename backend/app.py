@@ -43,7 +43,7 @@ def load_secret_key(app):
     return key
 
 
-def parse_end(text):
+def parse_time(text):
     """'2026-12-20 18:00' in Stockholm time as naive UTC; 'none' for no end."""
     if text.lower() == 'none':
         return None
@@ -96,11 +96,16 @@ def create_app():
 
     @app.cli.command('new_speedrun')
     @click.argument('name')
+    @click.option('--start', help="When it starts: 'YYYY-MM-DD HH:MM', Stockholm time.")
     @click.option('--end', help="When it ends: 'YYYY-MM-DD HH:MM', Stockholm time.")
-    def new_speedrun(name, end):
+    def new_speedrun(name, start, end):
         """Start a new speedrun; the one running until now moves to /history."""
         previous = current_speedrun()
-        speedrun = SpeedRun(name=name, ends_at=parse_end(end) if end else None)
+        speedrun = SpeedRun(
+            name=name,
+            starts_at=parse_time(start) if start else None,
+            ends_at=parse_time(end) if end else None,
+        )
         if previous:
             # The token belongs to the Kattis account, not the speedrun.
             speedrun.next_token_at = previous.next_token_at
@@ -108,13 +113,23 @@ def create_app():
         db.session.commit()
         print(f"Started speedrun {speedrun.id}: {name}")
 
+    @app.cli.command('set_start')
+    @click.argument('start')
+    def set_start(start):
+        """Set when the live speedrun starts: 'YYYY-MM-DD HH:MM' (Stockholm time),
+        or 'none'. It takes no submissions before that."""
+        speedrun = current_speedrun()
+        speedrun.starts_at = parse_time(start)
+        db.session.commit()
+        print(f"{speedrun.name} starts at {start}")
+
     @app.cli.command('set_end')
     @click.argument('end')
     def set_end(end):
         """Set when the live speedrun ends: 'YYYY-MM-DD HH:MM' (Stockholm time),
         or 'none'. It stops taking submissions then; queued ones are still judged."""
         speedrun = current_speedrun()
-        speedrun.ends_at = parse_end(end)
+        speedrun.ends_at = parse_time(end)
         db.session.commit()
         print(f"{speedrun.name} ends at {end}")
 

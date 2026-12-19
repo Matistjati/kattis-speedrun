@@ -26,7 +26,9 @@ python3.12 backend/app.py         # serves on 0.0.0.0:5000 (debug reloader on)
   row. The DB lives at `instance/app.db`.
 - **Start a new speedrun:** `flask new_speedrun "December 2026"`. The newest `SpeedRun` row
   is the live one; the previous one moves to `/history`. Safe while the server is running.
-  Add `--end "2026-12-20 18:00"` (Stockholm time) for a countdown.
+  Add `--start` / `--end "2026-12-20 18:00"` (Stockholm time) for countdowns.
+- `flask set_start "2026-12-19 12:35"` (or `none`) changes the live one's start. Before it,
+  `/submit` refuses; the points chart begins there.
 - `flask set_end "2026-12-20 18:00"` (or `none`) changes the live one's end. After it,
   `/submit` refuses; what is already queued still gets judged.
 - `flask upgrade_db` migrates an older DB to the current schema (backs it up

@@ -17,10 +17,16 @@ class SpeedRun(db.Model):
     # True: a problem's points go to one person, see scoring.py. False for
     # speedruns from before that rule: everyone scores their own best submission.
     shared_points = db.Column(db.Boolean, default=True, nullable=False)
-    # Naive UTC, like all times. No end = open until the next speedrun starts.
+    # Naive UTC, like all times. No start = open since it was created, no end = open
+    # until the next speedrun is created.
+    starts_at = db.Column(db.DateTime)
     ends_at = db.Column(db.DateTime)
     # When Kattis gives the shared account its next token; past or None = has one.
     next_token_at = db.Column(db.DateTime)
+
+    @property
+    def has_started(self):
+        return self.starts_at is None or self.starts_at <= datetime.utcnow()
 
     @property
     def has_ended(self):

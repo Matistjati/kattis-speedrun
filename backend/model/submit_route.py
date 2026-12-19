@@ -21,6 +21,9 @@ login_manager.init_app(submit_bp)
 @login_required
 def show():
     if request.method == 'POST':
+        if not current_speedrun().has_started:
+            flash("This speedrun hasn't started yet.", 'error')
+            return redirect(url_for('submit.show'))
         if current_speedrun().has_ended:
             flash('This speedrun has ended.', 'error')
             return redirect(url_for('submit.show'))
