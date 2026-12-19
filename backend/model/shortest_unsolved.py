@@ -3,7 +3,8 @@ import os
 
 from flask import Blueprint, render_template, request
 
-from backend.models import Submission, Status, current_speedrun
+from backend.models import Submission, current_speedrun
+from backend.scoring import Standings
 
 shortest_unsolved = Blueprint('shortest_unsolved', __name__, template_folder='../../frontend/templates')
 
@@ -14,41 +15,50 @@ _CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_proble
 _SOLUTIONS_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_shortest_solutions.csv')
 
 
-def _excluded_shortnames():
-    """Shortnames to hide: problems already Accepted in the live speedrun, plus
-    those with a submission still waiting in its queue (unjudged)."""
-    rows = (
-        Submission.query
-        .with_entities(Submission.problem_shortname)
-        .filter(Submission.speedrun_id == current_speedrun().id)
-        .filter(
-            (Submission.status == Status.ACCEPTED) | (Submission.judged == False)
-        )
-        .distinct()
-        .all()
-    )
-    return {shortname for (shortname,) in rows}
+SORTS = {'statement': 'Shortest statement', 'solution': 'Shortest solution', 'points': 'Most points'}
 
 
 @shortest_unsolved.route('/shortest-unsolved', methods=['GET'])
 def show():
-    sort = 'solution' if request.args.get('sort') == 'solution' else 'statement'
-    excluded = _excluded_shortnames()
+    sort = request.args.get('sort')
+    if sort not in SORTS:
+        sort = 'statement'
+    min_difficulty = request.args.get('min', type=float)
+    max_difficulty = request.args.get('max', type=float)
+
+    speedrun = current_speedrun()
+    best = Standings(speedrun).best
+    queued = {shortname for (shortname,) in
+              Submission.query.with_entities(Submission.problem_shortname)
+              .filter(Submission.speedrun_id == speedrun.id, Submission.judged == False)}
     with open(_SOLUTIONS_PATH, newline='', encoding='utf-8') as f:
         solutions = {row['shortname']: row for row in csv.DictReader(f)}
 
     problems = []
     with open(_CSV_PATH, newline='', encoding='utf-8') as f:
         for row in csv.DictReader(f):
-            if row['shortname'] in excluded:
+            shortname = row['shortname']
+            if shortname in queued:
                 continue
-            solution = solutions.get(row['shortname'])
+            # "3.4", or "1.7 - 1.9" when partial scores are worth less.
+            difficulty = float(row['difficulty'].split(' - ')[-1])
+            if min_difficulty is not None and difficulty < min_difficulty:
+                continue
+            if max_difficulty is not None and difficulty > max_difficulty:
+                continue
+            submission = best.get(shortname)
+            points_left = submission.problem_difficulty - submission.points if submission else difficulty
+            if points_left < 0.05:
+                continue
+            solution = solutions.get(shortname)
             problems.append({
-                'shortname': row['shortname'],
+                'shortname': shortname,
                 'name': row['name'],
                 'url': row['url'],
                 'length_chars': int(row['length_chars']),
                 'difficulty': row['difficulty'],
+                'points_left': points_left,
+                'points_taken': submission.points if submission else 0,
                 'solution_bytes': int(solution['bytes']) if solution else None,
                 'solution_language': solution['language'] if solution else None,
             })
@@ -56,4 +66,7 @@ def show():
     if sort == 'solution':
         problems = [p for p in problems if p['solution_bytes'] is not None]
         problems.sort(key=lambda p: p['solution_bytes'])
-    return render_template('shortest_unsolved.html', problems=problems[:20], sort=sort)
+    elif sort == 'points':
+        problems.sort(key=lambda p: -round(p['points_left'], 1))
+    return render_template('shortest_unsolved.html', problems=problems[:20], sort=sort, sorts=SORTS,
+                           min_difficulty=min_difficulty, max_difficulty=max_difficulty)

@@ -1,10 +1,12 @@
 {% extends 'base.html' %}
 
-{% block title %}Session Details{% endblock %}
+{% block title %}Log in{% endblock %}
 
 {% block content %}
 <form method="POST" action="/login">
-    <input type="text" name="username" class="form-control" placeholder="Username">
+    <input type="text" name="username" class="form-control" placeholder="Username" maxlength="64" autocomplete="username" required>
+    <input type="password" name="pin" class="form-control" placeholder="PIN" minlength="4" autocomplete="current-password" required>
     <button type="submit">Enter</button>
 </form>
+<p class="muted login-help">First time with this username? The PIN you enter becomes yours (at least 4 characters).</p>
 {% endblock %}

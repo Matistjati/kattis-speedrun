@@ -84,7 +84,7 @@ def main():
         moved = live.execute('UPDATE submission SET speedrun_id = ? WHERE speedrun_id = ?',
                              (current + 1, current)).rowcount
 
-        run = {'id': new_id, 'name': name, 'time_till_next_submission_token': -1}
+        run = {'id': new_id, 'name': name}
         if 'shared_points' in columns(live, 'speedrun'):
             run['shared_points'] = 0
         live.execute(f"INSERT INTO speedrun ({', '.join(run)}) VALUES ({', '.join('?' * len(run))})",

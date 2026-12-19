@@ -110,6 +110,25 @@ class ConfigError(Exception):
     pass
 
 
+class KattisUnavailable(Exception):
+    """Nothing wrong with the submission itself; worth trying again."""
+
+
+class SubmissionRefused(Exception):
+    """Kattis answered, but didn't take the submission."""
+
+
+class UnknownLanguage(SubmissionRefused):
+    """Will never work: no file has an extension Kattis knows."""
+
+
+class StillJudging(Exception):
+    """No verdict after JUDGING_TIMEOUT seconds."""
+
+
+JUDGING_TIMEOUT = 300
+
+
 def get_url(cfg, option, default):
     if cfg.has_option('kattis', option):
         return cfg.get('kattis', option)
@@ -233,7 +252,7 @@ def login(login_url, username, password=None, token=None):
     if token:
         login_args['token'] = token
 
-    return requests.post(login_url, data=login_args, headers=_HEADERS)
+    return requests.post(login_url, data=login_args, headers=_HEADERS, timeout=30)
 
 
 def login_from_config(cfg):
@@ -286,7 +305,7 @@ def _submit(submit_url, cookies, problem, language, files, mainclass):
                                sub_file.read(),
                                'application/octet-stream')))
 
-    return requests.post(submit_url, data=data, files=sub_files, cookies=cookies, headers=_HEADERS)
+    return requests.post(submit_url, data=data, files=sub_files, cookies=cookies, headers=_HEADERS, timeout=60)
 
 
 def confirm_or_die(problem, language, files, mainclass):
@@ -313,7 +332,8 @@ def get_submission_url(submit_response, cfg):
 
 
 def get_submission_status(submission_url, cookies):
-    reply = requests.get(submission_url + '?json', cookies=cookies, headers=_HEADERS)
+    reply = requests.get(submission_url + '?json', cookies=cookies, headers=_HEADERS, timeout=30)
+    reply.raise_for_status()
     return reply.json()
 
 
@@ -324,9 +344,11 @@ def color(s, c):
     return f'\x1b[{c}m{s}\x1b[0m'
 
 
-def show_judgement(submission_url, cfg):
-    login_reply = login_from_config(cfg)
+def show_judgement(submission_url, login_reply):
+    deadline = time.time() + JUDGING_TIMEOUT
     while True:
+        if time.time() > deadline:
+            raise StillJudging(submission_url)
         status = get_submission_status(submission_url, login_reply.cookies)
         status_id = status['status_id']
         testcases_done = status['testcase_index']
@@ -373,6 +395,8 @@ def show_judgement(submission_url, cfg):
             # Done
             print()
             success = status_id == _ACCEPTED_STATUS
+            cpu_time = None
+            score = ''
             try:
                 root = fragment_fromstring(status['row_html'], create_parent=True)
                 cpu_time = root.xpath('.//*[@data-type="cpu"]')[0].text_content()
@@ -383,6 +407,11 @@ def show_judgement(submission_url, cfg):
                 status_text += " (" + cpu_time + ', ' + score + ")" if score else " (" + cpu_time + ")"
             except:
                 pass
+            if cpu_time is None:
+                if success:
+                    # Without the row there's no telling a partial score from a full one.
+                    raise ValueError("Couldn't read the score of an accepted submission")
+                cpu_time = ''
             if status_id != _COMPILE_ERROR_STATUS:
                 print(color(status_text, _GREEN_COLOR if success else _RED_COLOR))
             return (_STATUS_MAP.get(status_id, f'Unknown status {status_id}'), cpu_time.replace("\xa0s", '').replace("s", ""), score)
@@ -390,92 +419,81 @@ def show_judgement(submission_url, cfg):
         time.sleep(0.25)
 
 
-def submit(problem, files, on_submitted=None):
-    """on_submitted(submission_id) is called before waiting for the verdict."""
-
-    try:
-        cfg = get_config()
-    except ConfigError as exc:
-        print(exc)
-        sys.exit(1)
-
-    _, ext = os.path.splitext(os.path.basename(files[0]))
-    language = guess_language(ext, files)
-    mainclass = guess_mainclass(language, files)
-
-    problem = problem.lower()
-
-    if language is None:
-        print(f'''\
-No language specified, and I failed to guess language from filename
-extension "{ext}"''')
-        sys.exit(1)
-
-    files = sorted(list(set(files)))
-
+def _login():
+    """Returns (cfg, login reply), raising KattisUnavailable if it didn't work."""
+    cfg = get_config()
     try:
         login_reply = login_from_config(cfg)
-    except ConfigError as exc:
-        print(exc)
-        sys.exit(1)
     except requests.exceptions.RequestException as err:
-        print('Login connection failed:', err)
-        sys.exit(1)
+        raise KattisUnavailable(f'Login connection failed: {err}')
+    if login_reply.status_code != 200:
+        raise KattisUnavailable(f'Login failed (HTTP {login_reply.status_code})')
+    return cfg, login_reply
 
-    if not login_reply.status_code == 200:
-        print('Login failed.')
-        if login_reply.status_code == 403:
-            print('Incorrect username or password/token (403)')
-        elif login_reply.status_code == 404:
-            print('Incorrect login URL (404)')
-        else:
-            print('Status code:', login_reply.status_code)
-        sys.exit(1)
 
-    submit_url = get_url(cfg, 'submissionurl', 'submit')
+def guess_language_of_files(files):
+    """Language of the first file with a known extension, or None."""
+    for file in files:
+        language = guess_language(os.path.splitext(os.path.basename(file))[1], files)
+        if language:
+            return language
+    return None
 
-    #confirm_or_die(problem, language, files, mainclass)
 
+def submit(problem, files, on_submitted=None):
+    """Submit and wait for the verdict.
+
+    on_submitted(submission_id) is called before waiting for the verdict.
+    Returns what judgement() does, or an int: the number of seconds until there
+    is a submission token again. Raises UnknownLanguage, SubmissionRefused,
+    KattisUnavailable or StillJudging.
+    """
+    language = guess_language_of_files(files)
+    if language is None:
+        raise UnknownLanguage("Can't tell the language from: " + ', '.join(os.path.basename(f) for f in files))
+    mainclass = guess_mainclass(language, files)
+    files = sorted(list(set(files)))
+
+    cfg, login_reply = _login()
     try:
-        result = _submit(submit_url,
-                        login_reply.cookies,
-                        problem,
-                        language,
-                        files,
-                        mainclass)
+        result = _submit(get_url(cfg, 'submissionurl', 'submit'),
+                         login_reply.cookies,
+                         problem.lower(),
+                         language,
+                         files,
+                         mainclass)
     except requests.exceptions.RequestException as err:
-        print('Submit connection failed:', err)
-        sys.exit(1)
-
+        raise KattisUnavailable(f'Submit connection failed: {err}')
+    if result.status_code >= 500 or result.status_code == 429:
+        raise KattisUnavailable(f'Submit failed (HTTP {result.status_code})')
     if result.status_code != 200:
-        print('Submission failed.')
-        if result.status_code == 403:
-            print('Access denied (403)')
-        elif result.status_code == 404:
-            print('Incorrect submit URL (404)')
-        else:
-            print('Status code:', result.status_code)
-        sys.exit(1)
+        raise SubmissionRefused(f'Kattis refused the submission (HTTP {result.status_code})')
 
     plain_result = result.content.decode('utf-8').replace('<br />', '\n')
     if "out of submission tokens" in plain_result:
-        match = re.search(r'\b(\d+)\b', plain_result)
-        if match:
-            number = int(match.group(1))
-            return number
+        # The other variant (too many unjudged submissions) doesn't say how long.
+        match = re.search(r'regenerate in (\d+)', plain_result)
+        return int(match.group(1)) if match else 10
 
-    submission_url = None
+    submission_url = get_submission_url(plain_result, cfg)
+    if not submission_url:
+        raise SubmissionRefused(plain_result.strip() or 'Kattis refused the submission')
+    submission_id = int(submission_url.rsplit('/', 1)[1])
+    if on_submitted:
+        on_submitted(submission_id)
+    return judgement(submission_id)
+
+
+def judgement(submission_id):
+    """Wait for the verdict of something already submitted.
+
+    Returns (verdict, cpu_time, score, submission_id).
+    """
+    cfg, login_reply = _login()
+    submission_url = f"{get_url(cfg, 'submissionsurl', 'submissions')}/{submission_id}"
     try:
-        submission_url = get_submission_url(plain_result, cfg)
-    except configparser.NoOptionError:
-        pass
-
-    if submission_url:
-        kattis_submission_id = int(submission_url.rsplit('/', 1)[1])
-        if on_submitted:
-            on_submitted(kattis_submission_id)
-        res = show_judgement(submission_url, cfg)
-        if not res:
-            sys.exit(1)
-        print(f"{res=}")
-        return res + (kattis_submission_id,)
+        res = show_judgement(submission_url, login_reply)
+    except requests.exceptions.RequestException as err:
+        raise KattisUnavailable(f'Lost the connection while judging: {err}')
+    print(f"{res=}")
+    return res + (submission_id,)

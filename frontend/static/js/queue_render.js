@@ -15,6 +15,12 @@ const VERDICT_ABBR = {
     'Illegal Function': 'IF',
 };
 
+// Usernames and error messages are whatever people typed: never put them in
+// innerHTML without this.
+const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+const userCell = (name) => `<td class="col-user" title="${escapeHtml(name)}">${escapeHtml(name)}</td>`;
+
 // Difficulty as a coloured badge, using Kattis' easy/medium/hard bands.
 const difficultyCell = (d) => {
     const tier = d < 2.8 ? 'easy' : d < 5.5 ? 'medium' : 'hard';
@@ -22,15 +28,42 @@ const difficultyCell = (d) => {
 };
 
 const problemCell = (shortname) =>
-    `<td class="col-wrap"><a href="https://open.kattis.com/problems/${encodeURIComponent(shortname)}" target="_blank" rel="noopener">${shortname}</a></td>`;
+    `<td class="col-wrap"><a href="https://open.kattis.com/problems/${encodeURIComponent(shortname)}" target="_blank" rel="noopener">${escapeHtml(shortname)}</a></td>`;
 
-// Short verdict code, with the full name on hover. Links to the submission on
+// Short verdict code, with the full name (or what went wrong) on hover. Links to the submission on
 // Kattis once there is one.
-const verdictCell = (verdict, url) => {
+const verdictCell = (verdict, url, message) => {
     const text = VERDICT_ABBR[verdict] ?? verdict;
     const content = url ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : text;
-    return `<td title="${verdict}">${content}</td>`;
+    return `<td title="${escapeHtml(message || verdict)}">${content}</td>`;
 };
+
+// "2 d 03:04:05", "03:04:05"
+function formatDuration(ms) {
+    const total = Math.max(0, Math.ceil(ms / 1000));
+    const pad = (n) => String(n).padStart(2, '0');
+    const days = Math.floor(total / 86400);
+    return (days ? `${days} d ` : '')
+        + [Math.floor(total / 3600) % 24, Math.floor(total / 60) % 60, total % 60].map(pad).join(':');
+}
+
+let clock = null;
+
+// The tiles that count down; runs every second between updates.
+function tick() {
+    if (!clock) return;
+    const now = Date.now() + clock.offset;
+    const token_wait = clock.next_token_at - now;
+    document.getElementById('token-countdown').textContent =
+        clock.next_token_at && token_wait > 0 ? `in ${Math.ceil(token_wait / 1000)} s` : 'Available';
+    document.getElementById('end-tile').hidden = !clock.ends_at;
+    if (clock.ends_at) {
+        const ended = clock.ends_at <= now;
+        document.getElementById('end-label').textContent = ended ? 'Speedrun' : 'Ends in';
+        document.getElementById('end-countdown').textContent = ended ? 'Ended' : formatDuration(clock.ends_at - now);
+    }
+}
+setInterval(tick, 1000);
 
 function renderQueue(data) {
     let queue_element = document.getElementById('waiting-submissions');
@@ -43,7 +76,7 @@ function renderQueue(data) {
         submission.innerHTML = `
             ${difficultyCell(element.problem_difficulty)}
             ${problemCell(element.problem_shortname)}
-            <td>${element.user_name}</td>
+            ${userCell(element.user_name)}
             <td>${element.submitted_at}</td>
             ${verdictCell(element.status, element.kattis_url)}
         `;
@@ -55,9 +88,9 @@ function renderQueue(data) {
         submission.innerHTML = `
             ${difficultyCell(element.problem_difficulty)}
             ${problemCell(element.problem_shortname)}
-            <td>${element.user_name}</td>
+            ${userCell(element.user_name)}
             <td>${element.submitted_at}</td>
-            ${verdictCell(element.verdict, element.kattis_url)}
+            ${verdictCell(element.verdict, element.kattis_url, element.message)}
             <td class="col-num">${element.score}</td>
             <td class="col-num">${element.run_time}</td>
         `;
@@ -73,11 +106,14 @@ function renderQueue(data) {
 
     data["user_scores"].forEach(([user_name,score]) => {
         const entry = document.createElement('li');
-        entry.innerHTML = `<span class="lb-name">${user_name}</span><span class="lb-score">${Number(score).toFixed(1)}</span>`;
+        entry.innerHTML = `<span class="lb-name">${escapeHtml(user_name)}</span><span class="lb-score">${Number(score).toFixed(1)}</span>`;
         leaderboard.appendChild(entry);
     });
 
-    let refresh_counter = document.getElementById('refresh-counter');
-    if (data["token_refresh"] < 0) refresh_counter.innerHTML = 'At least one token available';
-    else refresh_counter.innerHTML = `Time till refresh: ${data["token_refresh"]} seconds`;
+    document.getElementById('team-total').textContent = Number(data["team_total"]).toFixed(1);
+    // Count by the server's clock; the visitor's may be off.
+    clock = {offset: data["now"] - Date.now(), next_token_at: data["next_token_at"], ends_at: data["ends_at"]};
+    tick();
+
+    drawPointsChart(document.getElementById('points-chart'), {...data["chart"], end: data["chart"].end ?? data["now"]});
 }

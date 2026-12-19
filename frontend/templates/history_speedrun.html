@@ -4,11 +4,17 @@
 
 {% block content %}
 <h1>{{ speedrun.name }}</h1>
+<script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 {% if speedrun.start %}
 <p class="muted">{{ speedrun.start }} – {{ speedrun.end }} · {{ speedrun.participants }} participants · {{ speedrun.submissions }} submissions</p>
 {% endif %}
 
+<div class="tiles">
+    <div class="tile"><span class="tile-label">Team total</span><span class="tile-value">{{ '%.1f' % speedrun.total }}</span></div>
+</div>
+
 <div class="queue-layout">
+    <div class="queue-row">
     <section class="queue-section leaderboard-section">
         <h2>Final leaderboard</h2>
         <ul id="leaderboard">
@@ -17,6 +23,12 @@
             {% endfor %}
         </ul>
     </section>
+    <section class="queue-section">
+        <h2>Team points over time</h2>
+        <div id="points-chart" class="chart"></div>
+        <script>drawPointsChart(document.getElementById('points-chart'), {{ speedrun.chart|tojson }});</script>
+    </section>
+    </div>
 
     <section class="queue-section table-scroll">
         <h2>All submissions</h2>
@@ -37,9 +49,9 @@
                 <tr {% if s.score is not none %}class="verdict-{{ 'success' if s.score == 100 else 'failure' if s.score == 0 else 'partial' }}"{% endif %}>
                     <td class="col-num"><span class="diff-badge diff-{{ 'easy' if s.difficulty < 2.8 else 'medium' if s.difficulty < 5.5 else 'hard' }}">{{ '%.1f' % s.difficulty }}</span></td>
                     <td class="col-wrap"><a href="https://open.kattis.com/problems/{{ s.problem }}" target="_blank" rel="noopener">{{ s.problem }}</a></td>
-                    <td>{{ s.user }}</td>
+                    <td class="col-user" title="{{ s.user }}">{{ s.user }}</td>
                     <td>{{ s.time }}</td>
-                    <td>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.verdict }}</a>{% else %}{{ s.verdict }}{% endif %}</td>
+                    <td {% if s.message %}title="{{ s.message }}"{% endif %}>{% if s.url %}<a href="{{ s.url }}" target="_blank" rel="noopener">{{ s.verdict }}</a>{% else %}{{ s.verdict }}{% endif %}</td>
                     <td class="col-num">{{ s.score if s.score is not none else '–' }}</td>
                     <td class="col-num">{{ s.run_time if s.run_time is not none else '–' }}</td>
                 </tr>

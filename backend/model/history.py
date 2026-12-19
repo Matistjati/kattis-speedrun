@@ -2,13 +2,15 @@ from flask import Blueprint, abort, redirect, render_template, url_for
 from sqlalchemy import func
 from sqlalchemy.orm import defer, joinedload
 
-from backend.data_emit.queue_data import _local_time, get_leaderboard, kattis_url, verdict_name
+from backend.data_emit.queue_data import _local_time, kattis_url, verdict_name
+from backend.scoring import Standings
 from backend.models import SpeedRun, Submission, current_speedrun, db
 
 history = Blueprint('history', __name__, template_folder='../../frontend/templates')
 
 
 def _summary(speedrun):
+    standings = Standings(speedrun)
     count, users, first, last = (
         db.session.query(
             func.count(Submission.id),
@@ -26,7 +28,9 @@ def _summary(speedrun):
         'participants': users,
         'start': _local_time(first, '%d %b %Y %H:%M') if first else None,
         'end': _local_time(last, '%d %b %Y %H:%M') if last else None,
-        'leaderboard': get_leaderboard(speedrun),
+        'leaderboard': standings.scores,
+        'total': standings.total,
+        'chart': standings.chart(standings.last_time),
     }
 
 
@@ -67,6 +71,7 @@ def show_speedrun(speedrun_id):
             'user': s.user.username,
             'time': _local_time(s.time, '%d %b %H:%M'),
             'verdict': verdict_name(s),
+            'message': s.message,
             'score': s.score,
             'run_time': s.run_time,
         }

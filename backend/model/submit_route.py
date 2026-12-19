@@ -1,9 +1,13 @@
 import os
 import json
+import re
 
 from flask import render_template, request, redirect, url_for, flash, Blueprint
 from flask_login import LoginManager, login_required, current_user
 
+import submit
+
+from backend.model.make_submission import SUFFIX_MAP
 from backend.models import db, User, Submission, current_speedrun
 from backend.scraping.get_difficulty import get_difficulty
 from backend.data_emit.queue_data import emit_update_queue
@@ -17,13 +21,22 @@ login_manager.init_app(submit_bp)
 @login_required
 def show():
     if request.method == 'POST':
-        shortname = request.form.get('shortname')
+        if current_speedrun().has_ended:
+            flash('This speedrun has ended.', 'error')
+            return redirect(url_for('submit.show'))
+
+        # One spelling per problem, as points are counted per shortname.
+        shortname = request.form.get('shortname', '').strip().lower()
         language = request.form.get('language')
         code = request.form.get('code')
         uploaded = [f for f in request.files.getlist('files') if f and f.filename]
 
         if not shortname or not language:
             flash('Shortname and language are required.', 'error')
+            return redirect(url_for('submit.show'))
+
+        if not re.fullmatch(r'[a-z0-9]+', shortname):
+            flash('Invalid problem shortname.', 'error')
             return redirect(url_for('submit.show'))
 
         # Prefer uploaded files (single or multi); fall back to the code textarea.
@@ -35,8 +48,15 @@ def show():
                 }
                 for f in uploaded
             ]
+            names = [entry['name'] for entry in files_payload]
+            if submit.guess_language_of_files(names) is None:
+                flash(f"Can't tell the language from: {', '.join(names)}", 'error')
+                return redirect(url_for('submit.show'))
             source_code = json.dumps(files_payload)
         elif code:
+            if language not in SUFFIX_MAP:
+                flash('Unknown language.', 'error')
+                return redirect(url_for('submit.show'))
             source_code = code
         else:
             flash('Provide code or upload at least one file.', 'error')

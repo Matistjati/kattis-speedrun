@@ -3,9 +3,14 @@
 {% block title %}{{ speedrun.name }}{% endblock %}
 
 {% block content %}
+<script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 <script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
 <h1>{{ speedrun.name }}</h1>
-<h2 id="refresh-counter">Time till refresh: -- seconds</h2>
+<div class="tiles">
+    <div class="tile"><span class="tile-label">Team total</span><span class="tile-value" id="team-total"></span></div>
+    <div class="tile" id="end-tile" hidden><span class="tile-label" id="end-label">Ends in</span><span class="tile-value" id="end-countdown"></span></div>
+    <div class="tile"><span class="tile-label">Submission token</span><span class="tile-value" id="token-countdown"></span></div>
+</div>
 <div class="queue-layout">
     <div class="queue-row">
     <section class="queue-section">
@@ -47,12 +52,18 @@
     </section>
     </div>
 
+    <div class="queue-row">
     <section class="queue-section leaderboard-section">
         <h2>Leaderboard</h2>
         <ul id="leaderboard">
 
         </ul>
     </section>
+    <section class="queue-section">
+        <h2>Team points over time</h2>
+        <div id="points-chart" class="chart"></div>
+    </section>
+    </div>
 </div>
 
 <script>renderQueue({{ queue_data|tojson }});</script>

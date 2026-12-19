@@ -14,16 +14,25 @@ class SpeedRun(db.Model):
     __tablename__ = 'speedrun'
     id            = db.Column(db.Integer, primary_key=True)
     name          = db.Column(db.String(64), nullable=False)
-    # True: a problem's points go to one person, see get_leaderboard(). False for
+    # True: a problem's points go to one person, see scoring.py. False for
     # speedruns from before that rule: everyone scores their own best submission.
     shared_points = db.Column(db.Boolean, default=True, nullable=False)
-    time_till_next_submission_token = db.Column(db.Integer, default=60, nullable=False)
+    # Naive UTC, like all times. No end = open until the next speedrun starts.
+    ends_at = db.Column(db.DateTime)
+    # When Kattis gives the shared account its next token; past or None = has one.
+    next_token_at = db.Column(db.DateTime)
+
+    @property
+    def has_ended(self):
+        return self.ends_at is not None and self.ends_at <= datetime.utcnow()
 
 
 class User(UserMixin, db.Model):
     __tablename__ = 'user'
     id            = db.Column(db.Integer, primary_key=True)
     username      = db.Column(db.String(64), unique=True, nullable=False)
+    # Set the first time someone logs in with the name.
+    pin_hash      = db.Column(db.String(256))
     last_login = db.Column(db.DateTime, nullable=True)
 
 
@@ -92,9 +101,19 @@ def current_speedrun():
     return SpeedRun.query.order_by(SpeedRun.id.desc()).first()
 
 
-def get_top_submission():
-    """Hardest unjudged submission. The live speedrun goes first, so leftovers
-    from an older one can't use up its submission tokens."""
-    return Submission.query.filter_by(judged=False)\
-                                     .order_by(Submission.speedrun_id.desc(), Submission.problem_difficulty.desc())\
-                                     .first()
+def get_top_submission(skip=(), only_submitted=False):
+    """The unjudged submission to handle next, leaving out the ids in skip.
+
+    First those Kattis already has (interrupted while judging; they need no
+    token), then the live speedrun before older ones, then the hardest.
+    only_submitted: nothing but the first kind.
+    """
+    query = Submission.query.filter(Submission.judged == False, Submission.id.not_in(list(skip)))
+    if only_submitted:
+        query = query.filter(Submission.submission_id.is_not(None))
+    return query.order_by(
+        Submission.submission_id.is_(None),
+        Submission.speedrun_id.desc(),
+        Submission.problem_difficulty.desc(),
+        Submission.id,
+    ).first()

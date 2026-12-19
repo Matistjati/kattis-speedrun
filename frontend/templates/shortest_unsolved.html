@@ -4,10 +4,24 @@
 
 {% block content %}
 <section class="queue-section">
-    <h2>20 shortest unsolved problems</h2>
-    <div class="toggle">
-        <a href="{{ url_for('shortest_unsolved.show') }}" {% if sort == 'statement' %}class="active" aria-current="page"{% endif %}>Shortest statement</a>
-        <a href="{{ url_for('shortest_unsolved.show', sort='solution') }}" {% if sort == 'solution' %}class="active" aria-current="page"{% endif %}>Shortest solution</a>
+    <h2>20 unsolved problems</h2>
+    <div class="controls">
+        <div class="toggle">
+            {% for key, label in sorts.items() %}
+            <a href="{{ url_for('shortest_unsolved.show', sort=key, min=min_difficulty, max=max_difficulty) }}" {% if sort == key %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </div>
+        <form method="GET" class="difficulty-filter">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <label>Difficulty
+                <input type="number" name="min" min="0" max="10" step="0.1" placeholder="min" aria-label="Lowest difficulty" value="{{ min_difficulty if min_difficulty is not none }}"></label>
+            –
+            <input type="number" name="max" min="0" max="10" step="0.1" placeholder="max" aria-label="Highest difficulty" value="{{ max_difficulty if max_difficulty is not none }}">
+            <button type="submit">Filter</button>
+            {% if min_difficulty is not none or max_difficulty is not none %}
+            <a href="{{ url_for('shortest_unsolved.show', sort=sort) }}">Clear</a>
+            {% endif %}
+        </form>
     </div>
     <div class="table-scroll">
     <table class="submission-table">
@@ -16,6 +30,7 @@
                 <th>#</th>
                 <th>Problem</th>
                 <th>Difficulty</th>
+                <th>Points left</th>
                 <th>Statement</th>
                 <th>Shortest solution</th>
             </tr>
@@ -26,9 +41,12 @@
                 <td>{{ loop.index }}</td>
                 <td><a href="{{ p.url }}" target="_blank" rel="noopener">{{ p.name }}</a></td>
                 <td>{{ p.difficulty }}</td>
+                <td>{{ '%.1f' % p.points_left }}{% if p.points_taken %} <span class="muted">({{ '%.1f' % p.points_taken }} taken)</span>{% endif %}</td>
                 <td>{{ p.length_chars }} chars</td>
                 <td>{% if p.solution_bytes is not none %}{{ p.solution_bytes }} bytes <span class="muted">{{ p.solution_language }}</span>{% else %}–{% endif %}</td>
             </tr>
+            {% else %}
+            <tr><td colspan="6">No unsolved problems in that range.</td></tr>
             {% endfor %}
         </tbody>
     </table>

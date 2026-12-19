@@ -3,6 +3,7 @@ import os
 import json
 import re
 import tempfile
+from datetime import datetime, timedelta
 from tempfile import NamedTemporaryFile
 
 from backend.data_emit.queue_data import emit_update_queue
@@ -52,9 +53,8 @@ def write_submission_files(submission: Submission):
 
 
 def submit_to_kattis(submission: Submission):
-    files = write_submission_files(submission)
-
-    # Call the submit function from the submit module
+    """Relay a submission and record the verdict. Returns False if there was no
+    token; raises like submit.submit() if something went wrong."""
     print(f"about to judge {submission.problem_shortname}")
 
     def save_kattis_id(kattis_submission_id):
@@ -63,18 +63,19 @@ def submit_to_kattis(submission: Submission):
         db.session.commit()
         emit_update_queue()
 
-    res = submit.submit(submission.problem_shortname, files, on_submitted=save_kattis_id)
+    if submission.submission_id:
+        # Interrupted while judging; submitting again would cost another token.
+        res = submit.judgement(submission.submission_id)
+    else:
+        files = write_submission_files(submission)
+        res = submit.submit(submission.problem_shortname, files, on_submitted=save_kattis_id)
     if not isinstance(res, tuple):
-        speed_run = current_speedrun()
-        speed_run.time_till_next_submission_token = int(res)
+        # One extra, as Kattis rounds the number of seconds.
+        current_speedrun().next_token_at = datetime.utcnow() + timedelta(seconds=res + 1)
         db.session.commit()
         print(f"next token in {res} seconds")
         return False
-    else:
-        speed_run = current_speedrun()
-        speed_run.time_till_next_submission_token = -1
-        db.session.commit()
-        verdict, cpu_time, score, _ = res
+    verdict, cpu_time, score, _ = res
 
     if not len(score):
         if verdict == 'Accepted':

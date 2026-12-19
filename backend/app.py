@@ -1,5 +1,5 @@
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import threading
 
 import click
@@ -19,7 +19,7 @@ from backend.model.submission_queue import submission_queue
 from backend.model.submit_route import submit_bp
 from backend.model.shortest_unsolved import shortest_unsolved
 from backend.model.history import history
-from backend.data_emit.queue_data import emit_update_queue
+from backend.data_emit.queue_data import STOCKHOLM, emit_update_queue
 
 
 def load_secret_key(app):
@@ -41,6 +41,17 @@ def load_secret_key(app):
     with open(key_path, 'w') as f:
         f.write(key)
     return key
+
+
+def parse_end(text):
+    """'2026-12-20 18:00' in Stockholm time as naive UTC; 'none' for no end."""
+    if text.lower() == 'none':
+        return None
+    try:
+        local = datetime.strptime(text, '%Y-%m-%d %H:%M').replace(tzinfo=STOCKHOLM)
+    except ValueError:
+        raise click.BadParameter("use 'YYYY-MM-DD HH:MM' (Stockholm time) or 'none'")
+    return local.astimezone(timezone.utc).replace(tzinfo=None)
 
 
 def create_app():
@@ -85,16 +96,38 @@ def create_app():
 
     @app.cli.command('new_speedrun')
     @click.argument('name')
-    def new_speedrun(name):
+    @click.option('--end', help="When it ends: 'YYYY-MM-DD HH:MM', Stockholm time.")
+    def new_speedrun(name, end):
         """Start a new speedrun; the one running until now moves to /history."""
         previous = current_speedrun()
-        speedrun = SpeedRun(name=name)
+        speedrun = SpeedRun(name=name, ends_at=parse_end(end) if end else None)
         if previous:
-            # Kattis' token countdown belongs to the account, not the speedrun.
-            speedrun.time_till_next_submission_token = previous.time_till_next_submission_token
+            # The token belongs to the Kattis account, not the speedrun.
+            speedrun.next_token_at = previous.next_token_at
         db.session.add(speedrun)
         db.session.commit()
         print(f"Started speedrun {speedrun.id}: {name}")
+
+    @app.cli.command('set_end')
+    @click.argument('end')
+    def set_end(end):
+        """Set when the live speedrun ends: 'YYYY-MM-DD HH:MM' (Stockholm time),
+        or 'none'. It stops taking submissions then; queued ones are still judged."""
+        speedrun = current_speedrun()
+        speedrun.ends_at = parse_end(end)
+        db.session.commit()
+        print(f"{speedrun.name} ends at {end}")
+
+    @app.cli.command('reset_pin')
+    @click.argument('username')
+    def reset_pin(username):
+        """Forget a user's PIN; the next login with the name picks a new one."""
+        user = User.query.filter_by(username=username).first()
+        if user is None:
+            raise click.ClickException(f"no user called {username!r}")
+        user.pin_hash = None
+        db.session.commit()
+        print(f"PIN of {username} reset")
 
     return app
 
@@ -102,7 +135,9 @@ app = create_app()
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    user = User.query.get(int(user_id))
+    # Sessions from before there were PINs have to log in again and pick one.
+    return user if user and user.pin_hash else None
 
 @app.route('/')
 def index():

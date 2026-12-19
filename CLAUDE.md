@@ -4,7 +4,7 @@ Guidance for working in this repository.
 
 ## What this is
 
-A live "Kattis speedrun" contest app: users log in with just a username, submit
+A live "Kattis speedrun" contest app: users log in with a username and a PIN, submit
 solutions to [Kattis](https://open.kattis.com) problems, and a background worker relays
 each submission to Kattis, records the verdict, and broadcasts an updated queue +
 leaderboard to all connected clients over WebSocket.
@@ -26,10 +26,14 @@ python3.12 backend/app.py         # serves on 0.0.0.0:5000 (debug reloader on)
   row. The DB lives at `instance/app.db`.
 - **Start a new speedrun:** `flask new_speedrun "December 2026"`. The newest `SpeedRun` row
   is the live one; the previous one moves to `/history`. Safe while the server is running.
-- `flask upgrade_db` migrates a DB from before multiple speedruns existed (backs it up
+  Add `--end "2026-12-20 18:00"` (Stockholm time) for a countdown.
+- `flask set_end "2026-12-20 18:00"` (or `none`) changes the live one's end. After it,
+  `/submit` refuses; what is already queued still gets judged.
+- `flask reset_pin NAME` when someone forgot theirs; the next login picks a new one.
+- `flask upgrade_db` migrates an older DB to the current schema (backs it up
   first, no-op if already current). `deploy.sh` runs it on every deploy.
 - **Kattis auth:** submissions require `~/.kattisrc` (the `[user]` token + `[kattis]`
-  URLs). Without it, `submit.py` calls `sys.exit(1)`, which the queue worker now catches.
+  URLs). Without it, the worker keeps waiting and nothing is judged.
 - The background judging thread starts in `app.py`'s `__main__` block (gated on
   `WERKZEUG_RUN_MAIN`), so it runs under the reloader child — look for
   `[main] Starting queue runner` in the log.
@@ -71,13 +75,15 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `backend/app.py` — app factory (`create_app`), blueprint registration, `/` and
   `/debug/db` routes, the SocketIO handlers, `init_db` CLI command, and
   `load_secret_key()` (see gotchas). Starts the judging thread.
-- `backend/models.py` — `User` (username-only, no password), `Submission` (belongs to a
+- `backend/models.py` — `User` (username + PIN hash), `Submission` (belongs to a
   `SpeedRun`), `SpeedRun`, the `Status` enum, and `current_speedrun()` (highest id).
   Anything live (queue, leaderboard, shortest unsolved) must filter on its id.
+- `backend/scoring.py` — `Standings(speedrun)` replays the submissions in order: leaderboard,
+  team total, best submission per problem, and the points-over-time chart.
 - `backend/migrate.py` — `upgrade_db()`, the schema migration.
 - `backend/import_speedrun.py` — imports an old speedrun from another `app.db` as history
   (stop the service first; see its docstring).
-- `backend/login/` — `login.py` (username-only, auto-creates the account on first login),
+- `backend/login/` — `login.py` (username + PIN; the first login with a name sets its PIN),
   `logout.py`.
 - `backend/model/`
   - `submit_route.py` — `/submit`: accepts the code textarea **or** uploaded files
@@ -86,10 +92,11 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_queue.py` — `/queue` page.
   - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
     all submissions).
-  - `eventhandler.py` — the worker loop: picks the hardest unjudged submission (live
-    speedrun first), relays it
-    to Kattis, records the verdict, re-emits the queue. Wrapped in try/except so one bad
-    submission can't kill the thread.
+  - `eventhandler.py` — the worker loop. Picks (`get_top_submission()`) first what Kattis
+    already has but wasn't judged (a restart; needs no token), then the hardest of the live
+    speedrun. A failing submission backs off so others get through, and becomes `ERROR` with
+    a `message` after 3 tries, or at once if no file has a known extension. When Kattis
+    itself is down it just waits. Doesn't contact Kattis while `next_token_at` is ahead.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
     (multi-file keeps real filenames so Kattis detects the main file/language; textarea
     uses `SUFFIX_MAP`, incl. Rust `.rs`), then calls `submit.submit()`.
@@ -120,7 +127,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   CSS/JS. `static/js/submit.js` handles drag-and-drop upload and infers shortname +
   language from filenames. `static/js/queue_render.js` draws the
   queue/leaderboard: once inline from the data `/queue` is served with (so reloads don't
-  flash empty tables), then on every socket update via `queue.js`.
+  flash empty tables), then on every socket update via `queue.js`. `chart.js` draws the points chart.
+  Usernames and messages are user input: go through `escapeHtml()` / `textContent`.
 
 ## Gotchas / conventions
 
@@ -131,19 +139,19 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `SECRET_KEY` is persisted to `instance/secret_key` (via `load_secret_key`, overridable
   with the `SECRET_KEY` env var) so a reload/restart doesn't invalidate everyone's session
   cookie. Don't go back to a per-start random key.
-- Login is **username-only** — there are no passwords and no `/register`. First login with
-  a new username auto-creates the account.
+- Accounts have a PIN (hashed, at least 4 characters), set by the first login with the name.
+  Users from before PINs have none, and their old sessions are not accepted.
 - Scoring follows Kattis (`Submission.points`): an accepted submission is worth the
   difficulty of the highest breakpoint its score reaches, or the plain difficulty when the
   problem has none. Each problem counts once per speedrun, and all its points go to the last
-  user whose submission raised the score (`get_leaderboard()`). Speedruns with
+  user whose submission raised the score (`Standings`). Speedruns with
   `shared_points = False` (June 2026) keep the old rule: `(score / 100) * difficulty` of
   every user's own best. `queue_render.js` renders each leaderboard score to one
   decimal (`toFixed(1)`), right-aligned with `tabular-nums` via the `.lb-score` span.
 - Editing `.py` files trips the Werkzeug reloader (brief restart); editing templates /
   CSS / JS is hot (no restart). Prefer the hot path for live tweaks — the app runs live.
 - A standalone CLI submitter lives at `~/temp/openkattis/submit.py` (outside the repo):
-  logs in username-only via `requests.Session`, then multipart-uploads file(s) to
+  logs in via `requests.Session` (needs to send `pin` too since PINs were added), then multipart-uploads file(s) to
   `/submit`, inferring shortname/language from filenames. Needs the
   `ngrok-skip-browser-warning` header against the ngrok URL.
 - `instance/app.db` and `instance/secret_key` are gitignored.

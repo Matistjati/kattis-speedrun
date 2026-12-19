@@ -19,6 +19,7 @@
     --error-pale:         #ffd0cc;
     --warning-pale:       #ffe699;
     --radius:             8px;
+    --chart:              #257de0;
 }
 
 *, *::before, *::after {
@@ -184,6 +185,12 @@ table td, table th {
     overflow-wrap: anywhere;
 }
 
+.submission-table .col-user {
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .submission-table .col-num {
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -249,7 +256,7 @@ button:disabled { opacity: .5; cursor: default; }
 /* ── Form fields ────────────────────────────────────── */
 label { font-weight: 500; }
 
-input[type="text"], input[type="file"], select, textarea, .form-control {
+input[type="text"], input[type="number"], input[type="file"], select, textarea, .form-control {
     font-family: "Ubuntu", sans-serif;
     font-size: 1rem;
     padding: 8px 10px;
@@ -259,7 +266,7 @@ input[type="text"], input[type="file"], select, textarea, .form-control {
     color: var(--text);
 }
 
-input[type="text"]:focus, select:focus, textarea:focus, .form-control:focus {
+input[type="text"]:focus, input[type="number"]:focus, select:focus, textarea:focus, .form-control:focus {
     outline: none;
     border-color: var(--kattis-green);
     box-shadow: 0 0 0 3px rgba(57, 161, 55, 0.15);
@@ -275,11 +282,13 @@ textarea {
 form[action="/login"] {
     display: flex;
     gap: 10px;
-    max-width: 420px;
+    max-width: 560px;
+    flex-wrap: wrap;
     margin-top: 16px;
 }
 
-form[action="/login"] .form-control { flex: 1; }
+form[action="/login"] .form-control { flex: 1 1 160px; min-width: 0; }
+.login-help { margin-top: 12px; }
 
 /* ── Home page ──────────────────────────────────────── */
 .home-links {
@@ -366,18 +375,54 @@ form[action="/login"] .form-control { flex: 1; }
 #leaderboard li:nth-child(2) { border-left-color: #c0c0c0; }  /* silver */
 #leaderboard li:nth-child(3) { border-left-color: #cd7f32; }  /* bronze */
 
-/* ── Refresh counter / banner ───────────────────────── */
-#refresh-counter {
-    font-family: "Ubuntu", sans-serif;
-    font-size: 1rem;
-    font-weight: 500;
-    color: #333;
-    background: #fff7e0;
-    border: 1px solid var(--kattis-gold);
-    border-radius: 20px;
-    padding: 8px 16px;
-    display: inline-block;
+/* ── Status tiles above the queue ───────────────────── */
+.tiles { display: flex; flex-wrap: wrap; gap: 12px; }
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    min-width: 130px;
+    padding: 10px 16px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
 }
+
+/* Otherwise `display: flex` wins over the hidden attribute. */
+.tile[hidden] { display: none; }
+
+.tile-label { font-size: 13px; color: var(--muted); }
+.tile-value { font-size: 1.4rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ── Points chart (chart.js) ────────────────────────── */
+.chart { position: relative; min-height: 300px; }
+.chart svg { display: block; touch-action: pan-y; }
+.chart-grid { stroke: var(--border); }
+.chart-tick { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart-label { font-size: 13px; font-weight: 700; fill: var(--text); }
+.chart-line { fill: none; stroke: var(--chart); stroke-width: 2; stroke-linejoin: round; }
+.chart-area { fill: var(--chart); opacity: 0.1; }
+.chart-dot { fill: var(--chart); stroke: #fff; stroke-width: 2; }
+.chart-crosshair { stroke: var(--muted); }
+
+.chart-tooltip {
+    position: absolute;
+    top: 8px;
+    padding: 8px 12px;
+    font-size: 13px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+/* ── Controls above the problem list ────────────────── */
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.difficulty-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.difficulty-filter input[type="number"] { width: 80px; margin-left: 4px; }
+.difficulty-filter button { padding: 8px 18px; }
 
 /* ── Flash messages ─────────────────────────────────── */
 .flashes {
