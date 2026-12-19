@@ -694,8 +694,9 @@ main.wide:has(.problem-page) { max-width: 1480px; }
 }
 main.wide ~ .lock-in-gif { --page: 1360px; }
 main.wide:has(.problem-page) ~ .lock-in-gif { --page: 1480px; }
-/* Two in each corner, one above the other: 90/160 and 128/160 are the shapes of the lower ones. */
+/* A stack in each corner: 90/160, 128/160 and 153/160 are the shapes of the lower ones. */
 .lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
+.lock-in-lock-in-turtle { bottom: calc(36px + var(--width) * 281 / 160); }
 .lock-in-intel-stare, .lock-in-go-shower { right: auto; left: 12px; }
 .lock-in-go-shower { bottom: calc(24px + var(--width) * 90 / 160); }
 /* Without that room they cover some of the page: a narrow column next to the Submit button, and
@@ -704,16 +705,19 @@ main.wide:has(.problem-page) ~ .lock-in-gif { --page: 1480px; }
     .lock-in-gif { --width: 120px; }
     .lock-in-intel-stare { width: 178px; }
     .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
+    .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
 }
 @media (max-width: 1659px) {
     main.wide ~ .lock-in-gif { --width: 120px; }
     main.wide ~ .lock-in-intel-stare { width: 178px; }
     main.wide ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
+    main.wide ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
 }
 @media (max-width: 1779px) {
     main.wide:has(.problem-page) ~ .lock-in-gif { --width: 120px; }
     main.wide:has(.problem-page) ~ .lock-in-intel-stare { width: 178px; }
     main.wide:has(.problem-page) ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
+    main.wide:has(.problem-page) ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
 }
 @media (max-width: 1399px) { main.wide:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
 /* They would cover the text on a phone. */
