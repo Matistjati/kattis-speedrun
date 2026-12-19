@@ -39,10 +39,13 @@ function update(rows = CHUNK) {
     const search = data.get('q').trim().toLowerCase();
     const users = [data.get('mine'), data.get('user')].filter(Boolean);
     const wanted = data.get('result') ?? '';
+    // The problems that somebody got all the points of.
+    const solved = new Set(data.has('unsolved') ? [...submissions.values()].filter((s) => s.result === 'success').map((s) => s.problem) : []);
     const counts = {'': 0, success: 0, partial: 0, failure: 0, waiting: 0};
     found = [];
     for (const s of submissions.values()) {
         if (search && !s.problem.includes(search)) continue;
+        if (solved.has(s.problem)) continue;
         if (!users.every((user) => s.user === user)) continue;
         if (data.get('language') && s.language !== data.get('language')) continue;
         counts[''] += 1;
@@ -90,6 +93,7 @@ function readAddress() {
         if (value && ![...form.elements[name].options].some((option) => option.value === value)) form.elements[name].append(new Option(value, value));
         if (value) form.elements[name].value = value;
     }
+    if (query.has('unsolved')) form.elements.unsolved.checked = true;
     if (form.elements.mine && query.has('mine')) form.elements.mine.checked = true;
     const result = form.querySelector(`[name="result"][value="${CSS.escape(query.get('result') ?? '')}"]`);
     if (result) result.checked = true;
