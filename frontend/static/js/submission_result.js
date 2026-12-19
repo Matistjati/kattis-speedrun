@@ -9,7 +9,9 @@ async function loadResult(url) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const html = await response.text();
     // Another one may have been opened, or this one closed, in the meantime.
-    if (url === resultUrl) resultDialog.querySelector('.dialog-body').innerHTML = html;
+    if (url !== resultUrl) return;
+    resultDialog.querySelector('.dialog-body').innerHTML = html;
+    showTokenWait();
 }
 
 function openResult(url) {
@@ -99,8 +101,18 @@ function showProgress({id, tests}) {
     }));
 }
 
+// How long until Kattis has got this many submissions: it takes one a minute from us.
+function waitText(count) {
+    const minutes = count < 10 ? count : Math.round(count / 5) * 5;
+    if (minutes < 60) return `about ${minutes} min`;
+    return `about ${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
+}
+
 // Counts down to the next submission token, for what is waiting for one.
 function showTokenWait() {
+    for (const element of document.querySelectorAll('.queue-wait')) {
+        element.textContent = `· ${waitText(Number(element.dataset.ahead))}, longer if harder ones come in`;
+    }
     for (const element of document.querySelectorAll('.token-wait')) {
         const seconds = Math.ceil((Number(element.dataset.at) - Date.now()) / 1000);
         element.textContent = seconds > 0 ? `· next submission token in ${seconds} s` : '';

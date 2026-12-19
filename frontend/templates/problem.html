@@ -25,6 +25,7 @@
     <section id="submit">
         <h2>Submit</h2>
         {% include '_submit_form.html' %}
+        {% if difficulty %}<p id="submit-wait" class="muted" data-difficulty="{{ hardest }}" data-waiting="{{ waiting|tojson|forceescape }}"></p>{% endif %}
     </section>
     {% endif %}
     <section id="problem-team" data-problem="{{ shortname }}" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</section>

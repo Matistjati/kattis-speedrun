@@ -44,8 +44,21 @@ async function update() {
     } catch { /* the next update tries again */ }
 }
 
+// When it would be judged if it was submitted now: the hardest go first.
+const submitWait = document.getElementById('submit-wait');
+function showSubmitWait(waiting) {
+    if (!submitWait) return;
+    submitWait.hidden = solved;
+    const ahead = waiting.filter((difficulty) => difficulty >= Number(submitWait.dataset.difficulty)).length;
+    submitWait.textContent = ahead ? `If you submit now: #${ahead + 1} in the queue, ${waitText(ahead + 1)}.` : 'If you submit now: first in the queue.';
+}
+if (submitWait) showSubmitWait(JSON.parse(submitWait.dataset.waiting));
+
 // Also on every (re)connection, for what happened without one.
-connectSocket([['queue_data', ({changed}) => { if (changed?.includes(team.dataset.problem) ?? true) update(); }], ['connect', update], ['submission_progress', showProgress]]);
+connectSocket([['queue_data', async ({changed, waiting}) => {
+    if (changed?.includes(team.dataset.problem) ?? true) await update();
+    if (waiting) showSubmitWait(waiting);
+}], ['connect', update], ['submission_progress', showProgress]]);
 
 for (const pre of document.querySelectorAll('.problembody table.sample pre')) {
     const box = document.createElement('div');

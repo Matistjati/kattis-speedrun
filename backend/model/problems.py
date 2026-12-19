@@ -175,7 +175,9 @@ def show_problem(shortname):
         'problem.html', shortname=shortname, problem=problem, statement=statement, error=error,
         name=(statement or {}).get('title') or (problem or {}).get('name') or shortname,
         difficulty=(statement or {}).get('difficulty') or (problem or {}).get('difficulty'),
-        submissions=submissions, status=status, warnings=warnings)
+        submissions=submissions, status=status, warnings=warnings,
+        waiting=[difficulty for difficulty, in Submission.query.with_entities(Submission.problem_difficulty)
+                 .filter_by(speedrun_id=speedrun.id, judged=False)])
 
 
 @problems.route('/problems/<shortname>/file/<path:name>', methods=['GET'])

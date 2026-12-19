@@ -51,6 +51,8 @@ def get_queue_emission_data(earlier=False):
     # pending submissions — ordering ascending here would drop the hard ones.
     waiting = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==False)
     data["queued"] = waiting.count()
+    # For how long another one would wait, see waitText()
+    data["waiting"] = [difficulty for difficulty, in waiting.with_entities(Submission.problem_difficulty)]
     queued_submissions = waiting.options(*HEAVY).order_by(Submission.problem_difficulty.desc()).limit(10).all()
 
     for submission in queued_submissions:

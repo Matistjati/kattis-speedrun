@@ -49,9 +49,9 @@
         <span class="spinner" aria-hidden="true"></span>
         {% if s.status.name == 'RUNNING' %}{{ 'Kattis is judging it' if s.submission_id else 'Sending it to Kattis' }}
         {% elif checking %}Running the samples here before it goes to Kattis
-        {% elif ahead %}In the queue, {{ ahead }} ahead of it
+        {% elif ahead %}In the queue, {{ ahead }} ahead of it <span class="queue-wait" data-ahead="{{ ahead }}"></span>
         {% else %}Next in the queue{% endif %}
-        {% if token_at %}<span class="token-wait" data-at="{{ token_at }}"></span>{% endif %}
+        {% if token_at and not ahead %}<span class="token-wait" data-at="{{ token_at }}"></span>{% endif %}
     </p>
     <ol class="tests live-tests"></ol>
     {% elif sent and not has_hints and not s.message %}

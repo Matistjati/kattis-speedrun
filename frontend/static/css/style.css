@@ -431,6 +431,7 @@ form[action="/login"] .form-control { flex: 1; }
 #leaderboard li:nth-child(3) { border-left-color: #cd7f32; }  /* bronze */
 
 /* ── Status tiles above the queue ───────────────────── */
+.tile #queue-wait { font-size: 14px; font-weight: 400; }
 .tiles { display: flex; flex-wrap: wrap; gap: 12px; }
 
 .tile {
