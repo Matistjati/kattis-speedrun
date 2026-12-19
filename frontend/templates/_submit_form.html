@@ -23,13 +23,15 @@
     <button type="button" id="clear-files" class="plain" hidden>Remove files</button>
 
     <div class="submit-row">
-        <select id="language" name="language" aria-label="Language">
+        {# No autocomplete: submit.js remembers the choice. #}
+        <select id="language" name="language" aria-label="Language" autocomplete="off">
             {% for language, suffix in languages.items() %}
             <option value="{{ language }}" data-suffix="{{ suffix }}" {% if language == default_language %}selected{% endif %}>{{ language }}</option>
             {% endfor %}
         </select>
         <button type="submit">Submit</button>
     </div>
+    <p id="language-detected" class="muted" role="status" hidden></p>
     <p class="submit-message" role="alert" hidden></p>
 </form>
 {# The editor, see editor.js. Same version there. #}
@@ -42,5 +44,6 @@
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/mode/loadmode.min.js" integrity="sha384-Nd4Fyt/jkduq5HMzeP6U9OT6VekUHjab6aQuTJYo4gxtUGFdLNcuc8m9JlMkaPqz" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/clike/clike.min.js" integrity="sha384-dENbVzvZp+2GvWXl9u09GIaKt6+rGIkvmK997v+zI4Pzwbz0XAouQqGdogfyk7Ey" crossorigin="anonymous" defer></script>
 <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/python/python.min.js" integrity="sha384-pDK1U71enibhvubouPV8yOSMzAYYng1sTCOoyNBupeCw6Kc1WhLTj1MOHELyfUQ9" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='js/detect_language.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/editor.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/submit.js') }}" defer></script>

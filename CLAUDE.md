@@ -169,7 +169,9 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `frontend/` — Jinja templates (`base.html` is the shared layout/nav) and static
   CSS/JS. `static/js/submit.js` handles drag-and-drop upload and infers shortname +
   language from filenames. `editor.js` turns its code box into an editor (CodeMirror 5 from a
-  CDN; without it the plain textarea stays), and drafts are kept in localStorage per problem. `static/js/queue_render.js` draws the
+  CDN; without it the plain textarea stays), and drafts are kept in localStorage per problem.
+  `detect_language.js` sets the language from the code, but never once somebody picked one in the
+  menu (kept with the draft). After changing its patterns, try it on the submissions in the DB. `static/js/queue_render.js` draws the
   queue/leaderboard: once inline from the data `/queue` is served with (so reloads don't
   flash empty tables), then on every socket update via `queue.js`. `chart.js` draws the points chart.
   Usernames and messages are user input: go through `escapeHtml()` / `textContent`.

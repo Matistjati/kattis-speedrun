@@ -350,7 +350,7 @@ form[action="/login"] .form-control { flex: 1; }
 .submit-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .submit-row select { flex: 1 1 140px; max-width: 240px; min-width: 0; }
 
-#submit-wait { margin: 12px 0 0; }
+#submit-wait, #language-detected { margin: 12px 0 0; }
 .submit-message { margin: 12px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--warning-pale); }
 .submit-message.refused { background: var(--error-pale); }
 

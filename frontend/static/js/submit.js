@@ -1,4 +1,5 @@
-// The submit form: drag & drop file upload, infers shortname/language from filenames,
+// The submit form: drag & drop file upload, infers shortname/language from filenames, and
+// the language from the code (detect_language.js) unless it was chosen in the menu,
 // and opens the submission in a dialog (submission_result.js) on top of the page.
 
 const EXT_LANGUAGE = {'.cc': 'C++', '.cxx': 'C++', '.cpp11': 'C++'};
@@ -37,32 +38,60 @@ function inferFromFiles(files) {
 const codeInput = document.getElementById('code');
 const editor = createEditor(codeInput, languageSelect);
 
+// What was picked in the menu is never changed, not after a reload either.
+const defaultLanguage = languageSelect.value;
+const detectedHint = document.getElementById('language-detected');
+let chosenLanguage = null;
+
+function setLanguage(language) {
+    if (languageSelect.value === language) return;
+    languageSelect.value = language;
+    if (!languageSelect.value) languageSelect.value = defaultLanguage;
+    editor?.updateLanguage();
+}
+function detect() {
+    const code = editor?.getValue() ?? codeInput.value;
+    const detected = code.trim() ? detectLanguage(code) : defaultLanguage;
+    // When it isn't clear it stays what it was.
+    if (detected && !chosenLanguage) setLanguage(detected);
+    const changed = !chosenLanguage && languageSelect.value !== defaultLanguage;
+    detectedHint.hidden = !changed;
+    detectedHint.textContent = changed ? `Detected ${languageSelect.value} from your code.` : '';
+}
+
 // What was written is kept in the browser, per problem, until it is emptied.
 const draftKey = `draft:${shortnameInput.type === 'hidden' ? shortnameInput.value : ''}`;
 function saveDraft() {
     editor?.save();
     try {
-        if (codeInput.value.trim()) localStorage.setItem(draftKey, JSON.stringify({code: codeInput.value, language: languageSelect.value}));
+        if (codeInput.value.trim() || chosenLanguage) {
+            localStorage.setItem(draftKey, JSON.stringify({code: codeInput.value, language: languageSelect.value, chosen: chosenLanguage !== null}));
+        }
         else localStorage.removeItem(draftKey);
     } catch { /* full or not allowed */ }
 }
 function loadDraft() {
-    if (codeInput.value) return;   // kept by the browser
     try {
         const draft = JSON.parse(localStorage.getItem(draftKey));
         if (!draft) return;
-        languageSelect.value = draft.language;
-        if (!languageSelect.value) languageSelect.selectedIndex = 0;
+        // Drafts from before languages were detected don't say whether it was chosen.
+        if (draft.chosen ?? draft.language !== defaultLanguage) chosenLanguage = draft.language;
+        setLanguage(draft.language);
+        if (codeInput.value || !draft.code) return;   // the browser kept it
         codeInput.value = draft.code;
         editor?.setValue(draft.code);
         editor?.clearHistory();
-        editor?.updateLanguage();
     } catch { /* not allowed */ }
 }
 loadDraft();
-if (editor) editor.on('change', saveDraft);
-else codeInput.addEventListener('input', saveDraft);
-languageSelect.addEventListener('change', saveDraft);
+const onCode = () => { detect(); saveDraft(); };
+if (editor) editor.on('change', onCode);
+else codeInput.addEventListener('input', onCode);
+languageSelect.addEventListener('change', () => {
+    chosenLanguage = languageSelect.value;
+    detect();
+    saveDraft();
+});
 
 const clearButton = document.getElementById('clear-files');
 const emptyText = fileList.innerHTML;
@@ -76,7 +105,14 @@ function handleFiles(files) {
     // Files win over pasted code, so don't let it look like both are sent.
     codeInput.disabled = any;
     editor?.enable(!any);
-    inferFromFiles(files);
+    if (any) {
+        detectedHint.hidden = true;
+        inferFromFiles(files);
+    } else {
+        // Back to what it was before there were files.
+        if (chosenLanguage) setLanguage(chosenLanguage);
+        detect();
+    }
 }
 
 fileInput.addEventListener('change', () => handleFiles(fileInput.files));

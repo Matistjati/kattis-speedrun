@@ -25,13 +25,6 @@ const MODES = {
 };
 const INDENT = 4;
 
-// Python pasted as C++ and the other way around has cost submissions.
-function pastedLanguage(code, selected) {
-    if (selected === 'Python 3' && /^\s*#\s*include\s*[<"]/m.test(code)) return 'C++';
-    if (selected === 'C++' && !/#\s*include|;\s*$/m.test(code) && /^(import \w|from \w+ import |def \w+\(.*:|print\()/m.test(code)) return 'Python 3';
-    return null;
-}
-
 const PAIRS = {'(': ')', '[': ']', '{': '}'};
 
 // The last thing before the cursor that isn't a comment or inside of a string.
@@ -160,13 +153,6 @@ function createEditor(textarea, languageSelect) {
         editor.getWrapperElement().classList.toggle('disabled', !enabled);
     };
     languageSelect.addEventListener('change', editor.updateLanguage);
-    editor.on('change', (cm, change) => {
-        if (change.origin !== 'paste') return;
-        const language = pastedLanguage(cm.getValue(), languageSelect.value);
-        if (!language) return;
-        languageSelect.value = language;
-        editor.updateLanguage();
-    });
     document.querySelector(`label[for="${textarea.id}"]`)?.addEventListener('click', () => editor.focus());
     // It can be dragged larger.
     new ResizeObserver(() => editor.refresh()).observe(editor.getWrapperElement());
