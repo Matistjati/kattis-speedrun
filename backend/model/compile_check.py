@@ -282,7 +282,9 @@ class Checker:
         language, files = submission.language, submission_files(submission)
         shortname, details = submission.problem_shortname, submission.details
         db.session.commit()   # nothing open in the DB during the test
-        if details and json.loads(details).get('skip_check'):
+        # Sent anyway, or tested already: the results of one that waits are only saved when it
+        # passed, so after a restart the queue isn't tested all over again.
+        if details and json.loads(details).keys() & {'skip_check', 'samples'}:
             return True
         samples = []
         not_run = None if language in COMPILERS else f"can't run {language} here"
