@@ -1,26 +1,41 @@
 {% extends 'base.html' %}
 
 {% block title %}{{ name }}{% endblock %}
+{% block main_class %}wide{% endblock %}
 
 {% block content %}
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<div class="problem-page">
 <h1>{{ name }}</h1>
-<p class="problem-facts">
-    <span>Difficulty <strong>{{ difficulty or '?' }}</strong></span>
-    {% if statement and statement.time_limit %}<span>Time limit <strong>{{ statement.time_limit }}</strong></span>{% endif %}
-    {% if statement and statement.memory_limit %}<span>Memory limit <strong>{{ statement.memory_limit }}</strong></span>{% endif %}
-    {% if problem and problem.solution %}<span>Shortest solution <strong>{{ problem.solution.bytes }} bytes</strong> {{ problem.solution.language }}</span>{% endif %}
-    <a href="https://open.kattis.com/problems/{{ shortname }}" target="_blank" rel="noopener">View on Kattis</a>
-</p>
 
-<div id="problem-team" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</div>
+<aside class="problem-side">
+    {% if current_user.is_authenticated %}
+    <section id="submit">
+        <h2>Submit</h2>
+        {% include '_submit_form.html' %}
+    </section>
+    {% endif %}
+    <section id="problem-team" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</section>
+    {% if statement and statement.attachments %}
+    <section>
+        <h2>Attachments</h2>
+        <ul class="attachments">{% for href, label in statement.attachments %}<li><a href="{{ href }}" download>{{ label }}</a></li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+    <section>
+        <dl class="problem-facts">
+            <dt>Difficulty</dt><dd>{{ difficulty or '?' }}</dd>
+            {% if statement and statement.time_limit %}<dt>Time limit</dt><dd>{{ statement.time_limit }}</dd>{% endif %}
+            {% if statement and statement.memory_limit %}<dt>Memory limit</dt><dd>{{ statement.memory_limit }}</dd>{% endif %}
+            {% if problem and problem.solution %}<dt>Shortest solution</dt><dd>{{ problem.solution.bytes }} bytes, {{ problem.solution.language }}</dd>{% endif %}
+        </dl>
+        <a href="https://open.kattis.com/problems/{{ shortname }}" target="_blank" rel="noopener">View on Kattis</a>
+    </section>
+</aside>
 
+<div class="problem-statement">
 {% if statement %}
 <article class="problembody">{{ statement.html|safe }}</article>
-{% if statement.files %}
-<h2>Downloads</h2>
-<ul>{% for href, label in statement.files %}<li><a href="{{ href }}">{{ label }}</a></li>{% endfor %}</ul>
-{% endif %}
 <script>
     // The same settings as on Kattis: only what they marked as math.
     window.MathJax = {
@@ -28,16 +43,18 @@
         tex: {inlineMath: [['$', '$'], ['\\(', '\\)']]},
     };
 </script>
+{% if 'tex2jax_process' in statement.html %}
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js" async></script>
+{% endif %}
 {% elif error %}
 <p>Couldn't get the statement from Kattis right now. <a href="">Try again</a> in a minute, or read it <a href="https://open.kattis.com/problems/{{ shortname }}" target="_blank" rel="noopener">on Kattis</a>.</p>
 {% else %}
 <p><a href="{{ url_for('login.show') }}">Log in</a> to read the statement and submit here, or read it <a href="https://open.kattis.com/problems/{{ shortname }}" target="_blank" rel="noopener">on Kattis</a>.</p>
 {% endif %}
+</div>
+</div>
 
 {% if current_user.is_authenticated %}
-<h2 id="submit">Submit</h2>
-{% include '_submit_form.html' %}
 <script src="{{ url_for('static', filename='js/submit.js') }}"></script>
 {% endif %}
 <script type="module" src="{{ url_for('static', filename='js/problem.js') }}"></script>

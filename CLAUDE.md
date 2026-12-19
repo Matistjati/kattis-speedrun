@@ -93,10 +93,13 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_queue.py` — `/queue` page.
   - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
     all submissions).
+  - `settings.py` — `/settings`: the user's default language. Its context processor gives
+    every submit form the languages (`SUFFIX_MAP`).
   - `problems.py` — `/problems` (search all of Kattis' problems, with what the team solved
-    this speedrun) and `/problems/<shortname>` (statement, samples, the team's submissions and
+    this speedrun; `problems.js` loads the whole list once and does all the filtering) and `/problems/<shortname>` (statement, samples, the team's submissions and
     a submit form). The list comes from the CSVs in `backend/data/`, so it makes no requests.
-  - `submission_result.py` — `/submission/<id>`: verdict, points, test cases and compiler
+  - `submission_result.py` — `/submission/<id>`, where `/submit` sends you; follows the
+    submission live (`submission_page.js`, `submission_progress` events): verdict, points, test cases and compiler
     output. Verdicts in the tables open it in a dialog (`submission_result.js`, which gets
     `?fragment=1`). Test cases come from `Submission.details`, saved from December 2026 on.
     `details.hints` is the "Debugging hints" tab of the submission's page on Kattis

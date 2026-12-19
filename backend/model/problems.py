@@ -1,9 +1,12 @@
 import csv
+import gzip
+import hashlib
+import json
 import os
 import re
 from functools import lru_cache
 
-from flask import Blueprint, abort, current_app, render_template, request, send_file
+from flask import Blueprint, Response, abort, current_app, render_template, request, send_file
 from flask_login import current_user, login_required
 from sqlalchemy.orm import joinedload
 
@@ -15,15 +18,6 @@ from backend.scraping import statements
 
 problems = Blueprint('problems', __name__, template_folder='../../frontend/templates')
 
-PER_PAGE = 50
-STATUSES = {'': 'All', 'unsolved': 'Not solved', 'tried': 'Tried, not solved', 'solved': 'Solved'}
-# label, key to sort by
-SORTS = {
-    'name': ('Name', lambda p: p['name'].lower()),
-    'difficulty': ('Easiest first', lambda p: (p['max_difficulty'], p['name'].lower())),
-    'hardest': ('Hardest first', lambda p: (-p['max_difficulty'], p['name'].lower())),
-}
-
 
 @lru_cache(maxsize=1)
 def all_problems():
@@ -32,12 +26,23 @@ def all_problems():
         solutions = {row['shortname']: row for row in csv.DictReader(f)}
     with open(_CSV_PATH, newline='', encoding='utf-8') as f:
         return {row['shortname']: {
-            'shortname': row['shortname'],
             'name': row['name'],
             'difficulty': row['difficulty'],
-            'max_difficulty': float(row['difficulty'].split(' - ')[-1]),
+            'length': int(row['length_chars']),
             'solution': solutions.get(row['shortname']),
         } for row in csv.DictReader(f)}
+
+
+@lru_cache(maxsize=1)
+def problem_list():
+    """``(gzipped JSON, version)`` of all problems for problems.js, which does the
+    searching: [[shortname, name, difficulty, statement length, solution bytes, language], ...]"""
+    rows = [[shortname, p['name'], p['difficulty'], p['length'],
+             int(p['solution']['bytes']) if p['solution'] else None,
+             p['solution']['language'] if p['solution'] else None]
+            for shortname, p in all_problems().items()]
+    data = json.dumps(rows, ensure_ascii=False, separators=(',', ':')).encode()
+    return gzip.compress(data, 9, mtime=0), hashlib.sha256(data).hexdigest()[:12]
 
 
 def team_status(speedrun):
@@ -68,38 +73,26 @@ def _cache():
 
 @problems.route('/problems', methods=['GET'])
 def show():
-    search = request.args.get('q', '').strip()
-    wanted = request.args.get('status', '')
-    sort = request.args.get('sort', 'name')
-    if sort not in SORTS:
-        sort = 'name'
-    low, high = request.args.get('min', type=float), request.args.get('max', type=float)
-    status = team_status(current_speedrun())
+    return render_template('problems.html', status=team_status(current_speedrun()), version=problem_list()[1])
 
-    found = []
-    for p in all_problems().values():
-        state = status.get(p['shortname'], {}).get('state')
-        if wanted == 'solved' and state != 'solved' or wanted == 'unsolved' and state == 'solved':
-            continue
-        if wanted == 'tried' and state not in ('tried', 'partial'):
-            continue
-        if low is not None and p['max_difficulty'] < low or high is not None and p['max_difficulty'] > high:
-            continue
-        if search and not all(word in f"{p['name']} {p['shortname']}".lower() for word in search.lower().split()):
-            continue
-        found.append(p)
-    found.sort(key=SORTS[sort][1])
-    if search:
-        # What was typed exactly goes first.
-        found.sort(key=lambda p: search.lower() not in (p['shortname'], p['name'].lower()))
 
-    pages = max(1, -(-len(found) // PER_PAGE))
-    page = min(max(1, request.args.get('page', 1, type=int)), pages)
-    filters = {'q': search or None, 'status': wanted or None, 'sort': sort, 'min': low, 'max': high}
-    return render_template(
-        'problems.html', problems=found[(page - 1) * PER_PAGE:page * PER_PAGE], count=len(found), page=page, pages=pages,
-        status=status, filters=filters, statuses=STATUSES, sorts=SORTS,
-        solved=sum(s['state'] == 'solved' for s in status.values()), total=len(all_problems()))
+@problems.route('/problems/list.json', methods=['GET'])
+def list_json():
+    data, version = problem_list()
+    if 'gzip' in request.headers.get('Accept-Encoding', ''):
+        response = Response(data, mimetype='application/json', headers={'Content-Encoding': 'gzip'})
+    else:
+        response = Response(gzip.decompress(data), mimetype='application/json')
+    response.headers['Vary'] = 'Accept-Encoding'
+    # The page asks for a certain version, so that one never changes.
+    response.headers['Cache-Control'] = \
+        'public, max-age=31536000, immutable' if request.args.get('v') == version else 'no-cache'
+    return response
+
+
+@problems.route('/problems/status.json', methods=['GET'])
+def status_json():
+    return team_status(current_speedrun())
 
 
 @problems.route('/problems/<shortname>', methods=['GET'])
@@ -131,6 +124,9 @@ def show_problem(shortname):
     # Only participants: it is Kattis' material, and this keeps crawlers from making
     # us fetch everything.
     if current_user.is_authenticated:
+        if request.headers.get('Sec-Purpose', '').startswith('prefetch') and not statements.is_cached(_cache(), shortname):
+            # Only hovered over; not worth a request to Kattis.
+            abort(503)
         try:
             statement = statements.get_statement(_cache(), shortname)
         except statements.NotFound:

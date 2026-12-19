@@ -5,8 +5,8 @@ from flask_login import current_user
 
 from backend.data_emit.queue_data import _local_time, kattis_url, row_result, verdict_name
 from backend.model.make_submission import SUFFIX_MAP, uploaded_files
-from backend.models import Status, Submission, db
-from backend.scoring import points_of
+from backend.models import Status, Submission, count_ahead, db
+from backend.scoring import epoch_ms, points_of
 
 submission_result = Blueprint('submission_result', __name__, template_folder='../../frontend/templates')
 
@@ -51,5 +51,7 @@ def show(submission_id):
         has_hints=bool(hints or feedback),
         sent=submission.status != Status.ALREADY_SOLVED,
         kattis_url=kattis_url(submission),
+        ahead=count_ahead(submission) if submission.status == Status.WAITING else None,
+        token_at=epoch_ms(submission.speedrun.next_token_at) if submission.status == Status.WAITING else None,
         files=_source_files(submission) if participant else None,
     )

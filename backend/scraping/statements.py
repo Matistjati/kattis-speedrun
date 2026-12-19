@@ -111,20 +111,25 @@ def parse(html):
         text = page.xpath(f'string((//*[contains(@class, "metadata-{name}-card")])[1]//*[contains(@class, "text-link")])')
         return ' '.join(text.split()) or None
 
-    files = {}
-    for link in page.xpath('//a[contains(@href, "/file/")]'):
+    attachments = {}
+    for link in page.xpath('//a[contains(@href, "/file/statement/attachments/")]'):
         href = link.get('href')
-        if re.match(r'/problems/[a-z0-9]+/file/', href) and link not in found[0].iterdescendants():
-            files.setdefault(href, ' '.join(link.text_content().split()) or href.rsplit('/', 1)[1])
+        if re.match(r'/problems/[a-z0-9]+/file/', href):
+            attachments.setdefault(href, ' '.join(link.text_content().split()) or href.rsplit('/', 1)[1])
     difficulty = page.xpath('string((//*[contains(@class, "difficulty_number")])[1])')
     return {
         'title': ' '.join(page.xpath('string(//h1)').split()),
         'difficulty': ' '.join(difficulty.split()),
         'time_limit': card('cpu'),
         'memory_limit': card('memory'),
-        'files': [[href, name] for href, name in files.items()],
+        'attachments': [[href, name] for href, name in attachments.items()],
         'html': clean(found[0]),
     }
+
+
+def is_cached(cache, shortname):
+    path = os.path.join(cache, f'{shortname}.json')
+    return os.path.exists(path) and time.time() - os.path.getmtime(path) < MAX_AGE
 
 
 def get_statement(cache, shortname):
@@ -135,7 +140,7 @@ def get_statement(cache, shortname):
     if os.path.exists(path):
         with open(path, encoding='utf-8') as f:
             cached = json.load(f)
-        if time.time() - os.path.getmtime(path) < MAX_AGE:
+        if is_cached(cache, shortname):
             return cached
     try:
         statement = parse(_get(f'{BASE}/problems/{shortname}').text)

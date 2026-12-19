@@ -11,7 +11,7 @@ connectSocket([['queue_data', async () => {
         const response = await fetch(team.dataset.url);
         if (response.ok) team.innerHTML = await response.text();
     } catch { /* the next update tries again */ }
-}]]);
+}], ['submission_progress', showProgress]]);
 
 for (const pre of document.querySelectorAll('.problembody table.sample pre')) {
     const box = document.createElement('div');

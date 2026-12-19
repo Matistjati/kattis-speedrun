@@ -55,3 +55,26 @@ document.addEventListener('click', async (event) => {
     }
     setTimeout(() => { button.textContent = 'Copy'; }, 1500);
 });
+
+// Tests as they are judged: {id, tests: [result or null, ...]}.
+function showProgress({id, tests}) {
+    const list = document.querySelector(`.result[data-id="${Number(id)}"][data-pending] .live-tests`);
+    if (!list) return;
+    list.replaceChildren(...tests.map((test, index) => {
+        const item = document.createElement('li');
+        item.className = `test ${test === 'Accepted' ? 'test-ok' : test ? 'test-bad' : 'test-skipped'}`;
+        item.title = `Test ${index + 1}: ${test ?? 'not run'}`;
+        item.textContent = index + 1;
+        return item;
+    }));
+}
+
+// Counts down to the next submission token, for what is waiting for one.
+function showTokenWait() {
+    for (const element of document.querySelectorAll('.token-wait')) {
+        const seconds = Math.ceil((Number(element.dataset.at) - Date.now()) / 1000);
+        element.textContent = seconds > 0 ? `· next submission token in ${seconds} s` : '';
+    }
+}
+showTokenWait();
+setInterval(showTokenWait, 1000);

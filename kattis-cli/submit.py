@@ -71,6 +71,7 @@ _LANGUAGE_GUESS = {
     '.ads': 'Ada',
     '.erl': 'Erlang',
     '.ex': 'Elixir',
+    '.ua': 'Uiua',
 }
 
 _GUESS_MAINCLASS = { 'Elixir', 'Erlang', 'Java', 'Kotlin', 'Modula-2', 'Scala' }
@@ -395,7 +396,8 @@ def get_hints(submission_url, cookies):
     return parse_hints(reply.text)
 
 
-def show_judgement(submission_url, login_reply):
+def show_judgement(submission_url, login_reply, on_progress=None):
+    shown = None
     deadline = time.time() + JUDGING_TIMEOUT
     while True:
         if time.time() > deadline:
@@ -406,6 +408,13 @@ def show_judgement(submission_url, login_reply):
         testcases_total = status['row_html'].count('<i') - 1
 
         status_text = _STATUS_MAP.get(status_id, f'Unknown status {status_id}')
+
+        if on_progress and status_id == _RUNNING_STATUS and testcases_done != shown:
+            shown = testcases_done
+            try:
+                on_progress(judgement_details(status)['tests'])
+            except Exception as err:
+                print(f"Couldn't show the progress: {err!r}")
 
         if status_id < _RUNNING_STATUS:
             print(f'\r{status_text}...', end='')
@@ -502,10 +511,11 @@ def guess_language_of_files(files):
     return None
 
 
-def submit(problem, files, on_submitted=None):
+def submit(problem, files, on_submitted=None, on_progress=None):
     """Submit and wait for the verdict.
 
-    on_submitted(submission_id) is called before waiting for the verdict.
+    on_submitted(submission_id) is called before waiting for the verdict, and
+    on_progress(tests), see judgement_details(), while it is being judged.
     Returns what judgement() does, or an int: the number of seconds until there
     is a submission token again. Raises UnknownLanguage, SubmissionRefused,
     KattisUnavailable or StillJudging.
@@ -543,10 +553,10 @@ def submit(problem, files, on_submitted=None):
     submission_id = int(submission_url.rsplit('/', 1)[1])
     if on_submitted:
         on_submitted(submission_id)
-    return judgement(submission_id)
+    return judgement(submission_id, on_progress)
 
 
-def judgement(submission_id):
+def judgement(submission_id, on_progress=None):
     """Wait for the verdict of something already submitted.
 
     Returns (verdict, cpu_time, score, details, submission_id), see judgement_details().
@@ -554,7 +564,7 @@ def judgement(submission_id):
     cfg, login_reply = _login()
     submission_url = f"{get_url(cfg, 'submissionsurl', 'submissions')}/{submission_id}"
     try:
-        res = show_judgement(submission_url, login_reply)
+        res = show_judgement(submission_url, login_reply, on_progress)
     except requests.exceptions.RequestException as err:
         raise KattisUnavailable(f'Lost the connection while judging: {err}')
     print(f"res={res[:3]}")

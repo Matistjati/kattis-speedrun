@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block title %}Settings{% endblock %}
+
+{% block content %}
+<h1>Settings</h1>
+<p class="muted">Logged in as {{ current_user.username }}</p>
+<form method="POST" class="settings-form">
+    <label for="default_language">Default language</label>
+    <select id="default_language" name="default_language">
+        {% for language in languages %}<option {% if language == default_language %}selected{% endif %}>{{ language }}</option>{% endfor %}
+    </select>
+    <p class="muted">Selected from the start when you submit. Uploaded files still get their language from the file name.</p>
+    <button type="submit">Save</button>
+</form>
+{% endblock %}

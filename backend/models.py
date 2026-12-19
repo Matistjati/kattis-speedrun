@@ -38,6 +38,7 @@ class User(UserMixin, db.Model):
     id            = db.Column(db.Integer, primary_key=True)
     username      = db.Column(db.String(64), unique=True, nullable=False)
     last_login = db.Column(db.DateTime, nullable=True)
+    default_language = db.Column(db.String(32))   # preselected for pasted code
 
 
 class Status(Enum):
@@ -125,6 +126,17 @@ def get_full_solve(speedrun_id, shortname):
         speedrun_id=speedrun_id, problem_shortname=shortname, status=Status.ACCEPTED, judged=True,
     ).order_by(Submission.score.desc(), Submission.id).first()
     return best if best and best.is_full_solve else None
+
+
+def count_ahead(submission):
+    """How many submissions are sent to Kattis before a waiting one, see get_top_submission()."""
+    return Submission.query.filter(
+        Submission.judged == False, Submission.speedrun_id == submission.speedrun_id,
+        db.or_(Submission.submission_id.is_not(None),
+               Submission.problem_difficulty > submission.problem_difficulty,
+               db.and_(Submission.problem_difficulty == submission.problem_difficulty, Submission.id < submission.id)),
+        Submission.id != submission.id,
+    ).count()
 
 
 def get_top_submission(skip=(), only_submitted=False):

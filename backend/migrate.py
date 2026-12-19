@@ -47,6 +47,11 @@ def _add_details(conn):
     return "Added test case results."
 
 
+def _add_settings(conn):
+    conn.execute('ALTER TABLE "user" ADD COLUMN default_language VARCHAR(32)')
+    return "Added user settings."
+
+
 def _drop_pins(conn):
     """PINs were tried for an hour in December 2026."""
     conn.execute('ALTER TABLE "user" DROP COLUMN pin_hash')
@@ -65,8 +70,10 @@ def upgrade_db(path):
         single_run = 'speedrun_id' not in columns
         has_times = 'ends_at' in _columns(conn, 'speedrun')
         has_start = 'starts_at' in _columns(conn, 'speedrun')
+        has_settings = 'default_language' in _columns(conn, 'user')
         has_pins = 'pin_hash' in _columns(conn, 'user')
-        if not single_run and {'breakpoints', 'details'} <= columns and has_times and has_start and not has_pins:
+        if not single_run and {'breakpoints', 'details'} <= columns and has_times and has_start \
+                and has_settings and not has_pins:
             return "Database is already up to date."
 
         backup_path = f"{path}.bak-{datetime.now():%Y%m%d-%H%M%S}"
@@ -87,6 +94,8 @@ def upgrade_db(path):
                 done.append(_add_start(conn))
             if 'details' not in columns:
                 done.append(_add_details(conn))
+            if not has_settings:
+                done.append(_add_settings(conn))
             if has_pins:
                 done.append(_drop_pins(conn))
             conn.execute("COMMIT")

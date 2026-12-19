@@ -1,13 +1,7 @@
 // Submit page: drag & drop file upload + infer shortname/language from filenames.
 
-const EXT_LANGUAGE = {
-    '.py': 'Python 3',
-    '.cpp': 'C++',
-    '.cc': 'C++',
-    '.cxx': 'C++',
-    '.cpp11': 'C++',
-    '.rs': 'Rust',
-};
+const EXT_LANGUAGE = {'.cc': 'C++', '.cxx': 'C++', '.cpp11': 'C++'};
+for (const option of document.querySelectorAll('#language option')) EXT_LANGUAGE[option.dataset.suffix] = option.value;
 
 const dropzone = document.getElementById('dropzone');
 const fileInput = document.getElementById('files');
@@ -38,38 +32,49 @@ function inferFromFiles(files) {
     }
 }
 
-function renderFileList(files) {
-    fileList.textContent = files && files.length
-        ? Array.from(files).map(f => f.name).join(', ')
-        : '';
-}
+const codeInput = document.getElementById('code');
+const clearButton = document.getElementById('clear-files');
+const emptyText = fileList.innerHTML;
 
 function handleFiles(files) {
-    renderFileList(files);
+    const any = files.length > 0;
+    if (any) fileList.textContent = Array.from(files).map(f => f.name).join(', ');
+    else fileList.innerHTML = emptyText;
+    dropzone.classList.toggle('has-files', any);
+    clearButton.hidden = !any;
+    // Files win over pasted code, so don't let it look like both are sent.
+    codeInput.disabled = any;
     inferFromFiles(files);
 }
 
 fileInput.addEventListener('change', () => handleFiles(fileInput.files));
+clearButton.addEventListener('click', () => {
+    fileInput.value = '';
+    handleFiles(fileInput.files);
+});
+// The browser may have kept a choice from before a reload.
+handleFiles(fileInput.files);
 
-['dragenter', 'dragover'].forEach(evt =>
-    dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.add('dragover');
-    })
-);
-
-['dragleave', 'drop'].forEach(evt =>
-    dropzone.addEventListener(evt, (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        dropzone.classList.remove('dragover');
-    })
-);
-
-dropzone.addEventListener('drop', (e) => {
-    const files = e.dataTransfer.files;
+// Files can be dropped anywhere on the page.
+const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
+let depth = 0;
+window.addEventListener('dragenter', (event) => {
+    if (!hasFiles(event)) return;
+    depth += 1;
+    dropzone.classList.add('dragover');
+});
+window.addEventListener('dragleave', (event) => {
+    if (!hasFiles(event)) return;
+    depth -= 1;
+    if (depth <= 0) dropzone.classList.remove('dragover');
+});
+window.addEventListener('dragover', (event) => { if (hasFiles(event)) event.preventDefault(); });
+window.addEventListener('drop', (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    depth = 0;
+    dropzone.classList.remove('dragover');
     // Reflect dropped files into the form's file input so they are submitted.
-    fileInput.files = files;
-    handleFiles(files);
+    fileInput.files = event.dataTransfer.files;
+    handleFiles(fileInput.files);
 });

@@ -7,13 +7,30 @@ from datetime import datetime, timedelta
 from tempfile import NamedTemporaryFile
 
 from backend.data_emit.queue_data import emit_update_queue
+from backend.extensions import socketio
 from backend.models import Submission, db, current_speedrun, get_status_name_from_value
 
+# Languages for pasted code. submit.py tells the language from the suffix.
 SUFFIX_MAP = {
     'Python 3': '.py',
     'C++': '.cpp',
     'Rust': '.rs',
+    'APL': '.apl',
+    'Bash': '.sh',
+    'C': '.c',
+    'C#': '.cs',
+    'Go': '.go',
+    'Haskell': '.hs',
+    'Java': '.java',
+    'JavaScript (Node.js)': '.js',
+    'Julia': '.jl',
+    'Kotlin': '.kt',
+    'Perl': '.pm',
+    'PHP': '.php',
+    'Ruby': '.rb',
+    'Uiua': '.ua',
 }
+DEFAULT_LANGUAGE = 'Python 3'
 
 
 def uploaded_files(submission: Submission):
@@ -53,6 +70,14 @@ def write_submission_files(submission: Submission):
         return paths
 
     suffix = SUFFIX_MAP.get(submission.language, '.txt')
+    if submission.language == 'Java':
+        # The file has to be called what the public class is.
+        name = re.search(r'\bpublic\s+(?:final\s+)?class\s+(\w+)', submission.source_code) \
+            or re.search(r'\bclass\s+(\w+)', submission.source_code)
+        path = os.path.join(tempfile.mkdtemp(prefix='kattis-sub-'), (name.group(1) if name else 'Main') + suffix)
+        with open(path, 'w', encoding='utf-8') as fh:
+            fh.write(submission.source_code)
+        return [path]
     with NamedTemporaryFile(suffix=suffix, delete=False) as temp_file:
         temp_file.write(submission.source_code.encode('utf-8'))
         temp_file.flush()
@@ -70,12 +95,16 @@ def submit_to_kattis(submission: Submission):
         db.session.commit()
         emit_update_queue()
 
+    def show_progress(tests):
+        socketio.emit('submission_progress', {'id': submission_id, 'tests': tests})
+
+    submission_id = submission.id
     if submission.submission_id:
         # Interrupted while judging; submitting again would cost another token.
-        res = submit.judgement(submission.submission_id)
+        res = submit.judgement(submission.submission_id, on_progress=show_progress)
     else:
         files = write_submission_files(submission)
-        res = submit.submit(submission.problem_shortname, files, on_submitted=save_kattis_id)
+        res = submit.submit(submission.problem_shortname, files, on_submitted=save_kattis_id, on_progress=show_progress)
     if not isinstance(res, tuple):
         # One extra, as Kattis rounds the number of seconds.
         current_speedrun().next_token_at = datetime.utcnow() + timedelta(seconds=res + 1)

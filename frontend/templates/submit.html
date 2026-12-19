@@ -3,8 +3,7 @@
 {% block title %}Submit{% endblock %}
 
 {% block content %}
-<p>You are {{ current_user.username }}</p>
-
+<h1>Submit</h1>
 {% include '_submit_form.html' %}
 
 <script src="{{ url_for('static', filename='js/submit.js') }}" defer></script>

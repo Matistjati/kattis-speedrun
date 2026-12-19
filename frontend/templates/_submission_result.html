@@ -5,7 +5,7 @@
     <pre><code>{{ text }}</code>{% if not text.strip() %}<span class="muted">(empty)</span>{% endif %}</pre>
 </div>
 {% endmacro %}
-<div class="result" {% if not s.judged %}data-pending{% endif %}>
+<div class="result" data-id="{{ s.id }}" {% if not s.judged %}data-pending{% endif %}>
     <h2>{{ s.problem_shortname }} <span class="result-verdict {% if result %}verdict-{{ result }}{% endif %}">{{ verdict }}</span></h2>
     <p class="muted">{{ s.user.username }} · {{ time }} · {{ s.language }}</p>
 
@@ -38,7 +38,14 @@
     {% if loop.first %}<p>First failed test: <strong>{{ tests.index(test) + 1 }}</strong>, {{ test }}</p>{% endif %}
     {% endfor %}
     {% elif not s.judged %}
-    <p class="muted">No verdict yet.</p>
+    <p class="result-progress">
+        <span class="spinner" aria-hidden="true"></span>
+        {% if s.status.name == 'RUNNING' %}{{ 'Kattis is judging it' if s.submission_id else 'Sending it to Kattis' }}
+        {% elif ahead %}In the queue, {{ ahead }} ahead of it
+        {% else %}Next in the queue{% endif %}
+        {% if token_at %}<span class="token-wait" data-at="{{ token_at }}"></span>{% endif %}
+    </p>
+    <ol class="tests live-tests"></ol>
     {% elif sent and not has_hints and not s.message %}
     <p class="muted">No test case results are saved for this submission.</p>
     {% endif %}

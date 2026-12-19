@@ -67,6 +67,7 @@ def show():
             if submit.guess_language_of_files(names) is None:
                 flash(f"Can't tell the language from: {', '.join(names)}", 'error')
                 return back()
+            language = submit.guess_language_of_files(names)
             source_code = json.dumps(files_payload)
         elif code:
             if language not in SUFFIX_MAP:
@@ -101,10 +102,12 @@ def show():
         
         emit_update_queue()
 
-        flash('Submission successful!', 'success')
         if queued:
-            flash(f'{queued.user.username} also has {shortname} in the queue. '
-                  'Yours is skipped if theirs gets all the points.', 'info')
-        return back()
+            if queued.user_id == current_user.id:
+                flash(f'You already had {shortname} in the queue. This one is skipped if that gets all the points.', 'info')
+            else:
+                flash(f'{queued.user.username} also has {shortname} in the queue. '
+                      'Yours is skipped if theirs gets all the points.', 'info')
+        return redirect(url_for('submission_result.show', submission_id=submission.id))
 
     return render_template('submit.html')
