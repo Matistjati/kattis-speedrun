@@ -350,6 +350,7 @@ form[action="/login"] .form-control { flex: 1; }
 .submit-row { display: flex; flex-wrap: wrap; gap: 10px; }
 .submit-row select { flex: 1 1 140px; max-width: 240px; min-width: 0; }
 
+#submit-wait { margin: 12px 0 0; }
 .submit-message { margin: 12px 0 0; padding: 10px 14px; border-radius: 6px; background: var(--warning-pale); }
 .submit-message.refused { background: var(--error-pale); }
 
@@ -690,11 +691,24 @@ main.wide:has(.problem-page) { max-width: 1480px; }
 }
 /* The other corner: next to the cat it would cover the Submit button. */
 .lock-in-intel-stare { right: auto; left: 16px; }
-/* Above those two. They would cover the lists, so only if there is room next to the page. */
+/* Above those two. */
 .lock-in-go-shower { right: auto; left: 16px; bottom: 118px; }
 .lock-in-idiot-cat { bottom: 156px; }
-@media (max-width: 1599px) { .lock-in-go-shower, .lock-in-idiot-cat { display: none; } }
-@media (max-width: 1849px) { body:has(main.wide) :is(.lock-in-go-shower, .lock-in-idiot-cat) { display: none; } }
+/* Without room next to the page they are small, to cover little of it: side by side on the
+   left, and in a narrow column on the right, next to the Submit button. The same twice, as
+   the queue and the problem pages are wider. */
+@media (max-width: 1599px) {
+    .lock-in-gif { right: 10px; bottom: 10px; width: 100px; }
+    .lock-in-intel-stare, .lock-in-go-shower { right: auto; left: 10px; width: auto; height: 80px; }
+    .lock-in-go-shower { left: 160px; }
+    .lock-in-idiot-cat { bottom: 98px; }
+}
+@media (max-width: 1849px) {
+    main.wide ~ .lock-in-gif { right: 10px; bottom: 10px; width: 100px; }
+    main.wide ~ :is(.lock-in-intel-stare, .lock-in-go-shower) { right: auto; left: 10px; width: auto; height: 80px; }
+    main.wide ~ .lock-in-go-shower { left: 160px; }
+    main.wide ~ .lock-in-idiot-cat { bottom: 98px; }
+}
 /* They would cover the text on a phone. */
 @media (max-width: 700px) { .lock-in-gif { display: none; } }
 
