@@ -509,7 +509,7 @@ form[action="/login"] .form-control { flex: 1; }
 .source code { font: 13px/1.45 "Ubuntu Mono", ui-monospace, monospace; tab-size: 4; }
 .copy-code { padding: 4px 14px; font-size: 13px; }
 
-.result-dialog {
+.popup {
     width: min(720px, calc(100vw - 24px));
     max-height: calc(100vh - 48px);
     padding: 0;
@@ -518,8 +518,9 @@ form[action="/login"] .form-control { flex: 1; }
     box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3);
     color: var(--text);
 }
-.result-dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
+.popup::backdrop { background: rgba(0, 0, 0, 0.45); }
 .dialog-body { padding: 24px 28px; }
+#submit-title { margin: 0 40px 16px 0; }
 .dialog-close {
     position: absolute;
     top: 14px;
@@ -572,6 +573,7 @@ main.wide { max-width: 1360px; }
 .problem-head strong { color: var(--text); font-weight: 500; }
 .problem-statement { grid-column: 1; grid-row: 2; }
 .problem-side { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
+.problem-side > .button { text-align: center; }
 .problem-side h2 { margin: 0 0 10px; }
 .problem-side table { margin: 8px 0 0; }
 .problem-side p { margin: 0; }

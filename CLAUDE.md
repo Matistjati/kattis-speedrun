@@ -96,7 +96,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submissions.py` — `/submissions`: every submission of the live speedrun, filtered in the
     browser (`submissions.js`); updates only fetch from the oldest unjudged one on.
   - `settings.py` — `/settings`: the user's default language. Its context processor gives
-    every submit form the languages (`SUFFIX_MAP`).
+    every submit form the languages (`SUFFIX_MAP`). The form is a popup in `base.html`, opened by
+    anything with `data-open-submit`; `/submit` has it on a page.
   - `problems.py` — `/problems` (search all of Kattis' problems, with what the team solved
     this speedrun; `problems.js` loads the whole list once and does all the filtering) and `/problems/<shortname>` (statement, samples, the team's submissions and
     a submit form). The list comes from the CSVs in `backend/data/`, so it makes no requests.

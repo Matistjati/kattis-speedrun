@@ -15,7 +15,7 @@ async function loadResult(url) {
 function openResult(url) {
     if (!resultDialog) {
         resultDialog = document.createElement('dialog');
-        resultDialog.className = 'result-dialog';
+        resultDialog.className = 'popup';
         resultDialog.setAttribute('aria-label', 'Submission result');
         resultDialog.innerHTML = '<button type="button" class="dialog-close" aria-label="Close">×</button><div class="dialog-body"></div>';
         resultDialog.addEventListener('click', (event) => {

@@ -1,4 +1,5 @@
-// Submit page: drag & drop file upload + infer shortname/language from filenames.
+// The submit form: opens its popup, takes dropped files, and gets the shortname and
+// language from their names.
 
 const EXT_LANGUAGE = {'.cc': 'C++', '.cxx': 'C++', '.cpp11': 'C++'};
 for (const option of document.querySelectorAll('#language option')) EXT_LANGUAGE[option.dataset.suffix] = option.value;
@@ -55,6 +56,21 @@ clearButton.addEventListener('click', () => {
 // The browser may have kept a choice from before a reload.
 handleFiles(fileInput.files);
 
+// Not there on /submit, where the form is on the page itself.
+const dialog = document.getElementById('submit-dialog');
+if (dialog) {
+    document.addEventListener('click', (event) => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (!event.target.closest('[data-open-submit]')) return;
+        event.preventDefault();
+        dialog.showModal();
+    });
+    dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
+    // Outside of it, that is on the backdrop. Not "click": that also comes when
+    // selecting code ends out there.
+    dialog.addEventListener('mousedown', (event) => { if (event.target === dialog) dialog.close(); });
+}
+
 // Files can be dropped anywhere on the page.
 const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
 let depth = 0;
@@ -77,4 +93,5 @@ window.addEventListener('drop', (event) => {
     // Reflect dropped files into the form's file input so they are submitted.
     fileInput.files = event.dataTransfer.files;
     handleFiles(fileInput.files);
+    if (dialog && !dialog.open) dialog.showModal();
 });

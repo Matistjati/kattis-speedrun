@@ -19,10 +19,7 @@
 
 <aside class="problem-side">
     {% if current_user.is_authenticated %}
-    <section id="submit">
-        <h2>Submit</h2>
-        {% include '_submit_form.html' %}
-    </section>
+    <a class="button" href="{{ url_for('submit.show') }}" data-open-submit>Submit</a>
     {% endif %}
     <section id="problem-team" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</section>
     {% if statement and statement.attachments %}
@@ -61,8 +58,5 @@
 </div>
 </div>
 
-{% if current_user.is_authenticated %}
-<script src="{{ url_for('static', filename='js/submit.js') }}"></script>
-{% endif %}
 <script type="module" src="{{ url_for('static', filename='js/problem.js') }}"></script>
 {% endblock %}
