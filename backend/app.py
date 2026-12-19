@@ -147,7 +147,7 @@ def load_user(user_id):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return redirect(url_for('submission_queue.show'))
 
 @app.route('/debug/db')
 def debug_db():

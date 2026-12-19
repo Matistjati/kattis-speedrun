@@ -329,29 +329,6 @@ form[action="/login"] {
 
 form[action="/login"] .form-control { flex: 1; }
 
-/* ── Home page ──────────────────────────────────────── */
-.home-links {
-    list-style: none;
-    padding: 0;
-    margin: 12px 0 0;
-}
-
-.home-links li { margin: 8px 0; }
-
-.home-links a {
-    display: inline-block;
-    padding: 8px 16px;
-    background: #f3f3f9;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-}
-
-.home-links a:hover {
-    background: #fff7e0;
-    border-color: var(--kattis-gold);
-    text-decoration: none;
-}
-
 /* ── Submit form ────────────────────────────────────── */
 .submission-form { display: grid; gap: 12px; }
 .submission-form .field { display: grid; gap: 4px; }
