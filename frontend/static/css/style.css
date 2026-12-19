@@ -569,6 +569,33 @@ a.tile:hover { border-color: var(--link); }
 }
 .solved-notice p { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .solved-notice .dialog-close { top: 50%; transform: translateY(-50%); }
+/* Verdicts of your own submissions, see verdicts.js. */
+#verdicts {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 101;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: max-content;
+    max-width: calc(100vw - 24px);
+}
+.verdict-notice {
+    position: relative;
+    padding: 14px 56px 14px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+.verdict-notice.verdict-success { background: var(--success-pale); }
+.verdict-notice.verdict-failure { background: var(--error-pale); }
+.verdict-notice.verdict-partial { background: var(--warning-pale); }
+.verdict-notice .dialog-close { top: 50%; transform: translateY(-50%); }
 .dialog-close {
     position: absolute;
     top: 14px;

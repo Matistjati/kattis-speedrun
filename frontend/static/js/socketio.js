@@ -1,11 +1,9 @@
+// One connection per page, whatever number of scripts use it.
+let socket = null;
+
 export function connectSocket(callbacks) {
-    const socket = io();
+    socket ??= io();
 
-    callbacks.forEach(([eventName, callback]) => {
-        console.log(`Listening for event: ${eventName}`);
-        socket.on(eventName, callback);
-    });
-
-    socket.on('error', e => console.error(e.msg));
+    callbacks.forEach(([eventName, callback]) => socket.on(eventName, callback));
     return socket;
 }
