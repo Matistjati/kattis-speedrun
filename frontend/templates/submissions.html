@@ -16,7 +16,7 @@
             <label><input type="radio" name="result" value="{{ key }}" {% if not key %}checked{% endif %}><span>{{ label }} <small data-count="{{ key }}"></small></span></label>
             {% endfor %}
         </div>
-        <div class="toggle"><label title="Only for problems that nobody has got all the points of"><input type="checkbox" name="unsolved" value="1"><span>Not solved yet</span></label></div>
+        <div class="toggle"><label title="Only for problems that nobody has got all the points of. Failed ones are left out while another is waiting."><input type="checkbox" name="unsolved" value="1"><span>Not solved yet</span></label></div>
         {% if current_user.is_authenticated %}
         <div class="toggle"><label><input type="checkbox" name="mine" value="{{ current_user.username }}"><span>Only mine</span></label></div>
         {% endif %}

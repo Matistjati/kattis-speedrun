@@ -39,13 +39,16 @@ function update(rows = CHUNK) {
     const search = data.get('q').trim().toLowerCase();
     const users = [data.get('mine'), data.get('user')].filter(Boolean);
     const wanted = data.get('result') ?? '';
-    // The problems that somebody got all the points of.
-    const solved = new Set(data.has('unsolved') ? [...submissions.values()].filter((s) => s.result === 'success').map((s) => s.problem) : []);
+    // "Not solved yet": not the problems that somebody got all the points of, nor the failed
+    // tries at those where another one is waiting.
+    const problemsWith = (test) => new Set(data.has('unsolved') ? [...submissions.values()].filter(test).map((s) => s.problem) : []);
+    const solved = problemsWith((s) => s.result === 'success');
+    const retried = problemsWith((s) => !s.judged);
     const counts = {'': 0, success: 0, partial: 0, failure: 0, waiting: 0};
     found = [];
     for (const s of submissions.values()) {
         if (search && !s.problem.includes(search)) continue;
-        if (solved.has(s.problem)) continue;
+        if (solved.has(s.problem) || (s.result === 'failure' && retried.has(s.problem))) continue;
         if (!users.every((user) => s.user === user)) continue;
         if (data.get('language') && s.language !== data.get('language')) continue;
         counts[''] += 1;
