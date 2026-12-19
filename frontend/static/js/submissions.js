@@ -106,12 +106,12 @@ new IntersectionObserver((entries) => {
     if (entries.some((entry) => entry.isIntersecting) && shown < found.length) showMore();
 }, {rootMargin: '1200px'}).observe(document.getElementById('more'));
 
-async function refresh() {
+async function refresh(everything = false) {
     refreshOpenResult();
     // Only what can have changed: from the oldest one without a verdict.
     const ids = [...submissions.keys()];
     const waiting = [...submissions.values()].filter((s) => !s.judged).map((s) => s.id);
-    const after = waiting.length ? Math.min(...waiting) : Math.max(0, ...ids) + 1;
+    const after = everything ? 0 : waiting.length ? Math.min(...waiting) : Math.max(0, ...ids) + 1;
     try {
         const response = await fetch(`${form.dataset.list}?after=${after}`);
         if (!response.ok) return;
@@ -122,6 +122,7 @@ async function refresh() {
     } catch { /* the next update tries again */ }
 }
 
-const socket = connectSocket([['queue_data', refresh], ['submission_progress', showProgress]]);
+const socket = connectSocket([['queue_data', () => refresh()], ['submission_progress', showProgress]]);
 // Also after a lost connection; something may have happened meanwhile.
-socket.on('connect', refresh);
+let connected = false;
+socket.on('connect', () => { refresh(connected); connected = true; });

@@ -123,7 +123,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     containers (images: `compilers/setup.sh`, run by `deploy.sh`), one at a time, also while
     there is no token. Fails open: no Docker, no image, a timeout or anything unclear, and
     Kattis decides. A stopped submission has `details.stopped_here` and a "Send to Kattis
-    anyway" button, which queues a copy with `details.skip_check`. Keep the versions in step
+    anyway" button, which puts the same submission back in the queue with `details.skip_check`. Keep the versions in step
     with https://open.kattis.com/languages. After changing it, replay accepted submissions
     through `run()`: none may be stopped, other than mismatches where several answers are right.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk

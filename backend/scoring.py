@@ -59,41 +59,48 @@ class Standings:
                 scores[name] = sum(points(submission) for submission in own.values())
         self.scores = sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
-    def chart(self, end=None):
-        """What chart.js needs. Times are in ms; end is None for "until now"."""
-        return {
+    def chart(self, end=None, earlier=True):
+        """What chart.js needs. Times are in ms; end is None for "until now".
+        earlier: with the speedruns before it, which a page only needs once."""
+        chart = {
             'name': self.speedrun.name,
-            'previous': _previous(self.speedrun, self.starts_at or self.first_time),
             'start': epoch_ms(self.starts_at or self.first_time),
             'end': epoch_ms(end),
             'events': [[epoch_ms(t), round(total, 2), name, problem, round(gain, 2)]
                        for t, total, name, problem, gain in self.timeline],
         }
+        if earlier:
+            chart['earlier'] = _earlier(self.speedrun, self.starts_at or self.first_time)
+        return chart
 
 
-_previous_cache = {}   # speedrun id -> (number of judged submissions, chart)
+MAX_EARLIER = 3       # as many colours as chart.js has
+_earlier_cache = {}   # speedrun id -> (number of judged submissions, events)
 
 
-def _previous(speedrun, start):
-    """The speedrun before this one, to compare with in the chart: its name and
-    [[ms since its start, total], ...], or None."""
+def _earlier(speedrun, start):
+    """The speedruns before this one, to compare with in the chart, latest first: [{name,
+    color, events: [[ms since its start, total], ...]}]."""
     if start is None:
-        return None
+        return []
     # By when they were held; imported ones don't have their ids in that order.
     held = func.coalesce(SpeedRun.starts_at, func.min(Submission.time))
-    previous = (SpeedRun.query.join(Submission).filter(SpeedRun.id != speedrun.id)
-                .group_by(SpeedRun.id).having(held < start).order_by(held.desc()).first())
-    if previous is None:
-        return None
-    # The chart is sent out all the time, and this hardly ever changes.
-    judged = Submission.query.filter_by(speedrun_id=previous.id, judged=True).count()
-    cached = _previous_cache.get(previous.id)
-    if cached is None or cached[0] != judged:
-        standings = Standings(previous)
-        start = standings.starts_at or standings.first_time
-        cached = _previous_cache[previous.id] = judged, [
-            [max(0, int((t - start).total_seconds() * 1000)), round(total, 1)] for t, total, *_ in standings.timeline]
-    return {'name': previous.name, 'events': cached[1]} if cached[1] else None
+    earlier = (SpeedRun.query.join(Submission).filter(SpeedRun.id != speedrun.id)
+               .group_by(SpeedRun.id).having(held < start).order_by(held).all())
+    charts = []
+    for number, run in enumerate(earlier):
+        if number < len(earlier) - MAX_EARLIER:
+            continue
+        judged = Submission.query.filter_by(speedrun_id=run.id, judged=True).count()
+        cached = _earlier_cache.get(run.id)
+        if cached is None or cached[0] != judged:
+            standings = Standings(run)
+            began = standings.starts_at or standings.first_time
+            cached = _earlier_cache[run.id] = judged, [
+                [max(0, int((t - began).total_seconds() * 1000)), round(total, 1)] for t, total, *_ in standings.timeline]
+        # The same colour on every page.
+        charts.append({'name': run.name, 'color': number % MAX_EARLIER, 'events': cached[1]})
+    return charts[::-1]
 
 
 def points_of(submission):

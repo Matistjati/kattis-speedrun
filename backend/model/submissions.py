@@ -2,16 +2,17 @@ from flask import Blueprint, render_template, request
 from sqlalchemy.orm import joinedload
 
 from backend.data_emit.queue_data import HEAVY, _local_time, row_result, verdict_name
-from backend.models import Submission, current_speedrun
+from backend.models import Submission, current_speedrun, db
 
 submissions = Blueprint('submissions', __name__, template_folder='../../frontend/templates')
 
 
 def _rows(after=0):
-    """The live speedrun's submissions from id `after` on, for submissions.js."""
+    """The live speedrun's submissions from id `after` on, for submissions.js, and all
+    without a verdict: an older one can be back in the queue."""
     query = (
         Submission.query
-        .filter(Submission.speedrun_id == current_speedrun().id, Submission.id >= after)
+        .filter(Submission.speedrun_id == current_speedrun().id, db.or_(Submission.id >= after, Submission.judged == False))
         .options(*HEAVY, joinedload(Submission.user))
         .order_by(Submission.id)
     )

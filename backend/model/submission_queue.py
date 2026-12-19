@@ -10,4 +10,4 @@ login_manager.init_app(submission_queue)
 
 @submission_queue.route('/queue', methods=['GET'])
 def show():
-    return render_template('queue.html', speedrun=current_speedrun(), queue_data=get_queue_emission_data())
+    return render_template('queue.html', speedrun=current_speedrun(), queue_data=get_queue_emission_data(earlier=True))

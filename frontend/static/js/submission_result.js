@@ -44,7 +44,7 @@ document.addEventListener('click', (event) => {
     openResult(link.getAttribute('href'));
 });
 
-// "Send to Kattis anyway" in the dialog goes on in the dialog, with the new submission.
+// "Send to Kattis anyway" in the dialog goes on in the dialog.
 document.addEventListener('submit', async (event) => {
     const form = event.target.closest('.result-dialog .send-anyway');
     if (!form) return;

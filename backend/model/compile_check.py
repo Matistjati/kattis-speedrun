@@ -263,6 +263,11 @@ class Checker:
                     self.passed[id] = True
             return self.passed[id]
 
+    def forget(self, id):
+        """It was stopped, but goes to Kattis after all. Not with the lock, which is held
+        during a test."""
+        self.passed.pop(id, None)
+
     def is_waiting(self, submission):
         return submission.status == Status.WAITING and submission.language in COMPILERS and submission.id not in self.passed
 

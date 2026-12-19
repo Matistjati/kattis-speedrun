@@ -37,7 +37,9 @@ def row_result(submission):
         return 'success'
     return 'partial'
 
-def get_queue_emission_data():
+def get_queue_emission_data(earlier=False):
+    """earlier: with the earlier speedruns in the chart. Only for the page itself; they
+    don't change, and this is sent out all the time."""
     speedrun = current_speedrun()
     data = {
         "pending": [],
@@ -87,7 +89,7 @@ def get_queue_emission_data():
     standings = Standings(speedrun)
     data["user_scores"] = standings.scores
     data["team_total"] = standings.total
-    data["chart"] = standings.chart(speedrun.ends_at if speedrun.has_ended else None)
+    data["chart"] = standings.chart(speedrun.ends_at if speedrun.has_ended else None, earlier)
 
     return data
 

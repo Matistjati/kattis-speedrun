@@ -1,8 +1,9 @@
-// Step chart of the team's points over time, as inline SVG, with the previous speedrun
-// as far as it was after the same time.
+// Step chart of the team's points over time, as inline SVG, with the earlier speedruns
+// as far as they were after the same time.
 //
 // chart: {name, start, end, events: [[ms, total, username, shortname, gain], ...],
-//         previous: {name, events: [[ms since its start, total], ...]} or null}
+//         earlier: [{name, color, events: [[ms since its start, total], ...]}, ...]}
+// earlier may be left out when drawing again.
 
 const CHART_TIME = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit'});
 const CHART_DATE = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'short'});
@@ -21,7 +22,13 @@ function niceStep(max, count) {
     return [1, 2, 5, 10].map((m) => m * power).find((step) => step >= raw);
 }
 
+// A name with the colour of its line.
+function chartKey(run, text, tag = 'span') {
+    return Object.assign(document.createElement(tag), {className: `chart-key chart-color-${run.color ?? 'current'}`, textContent: text});
+}
+
 function drawPointsChart(container, chart) {
+    chart = {...chart, earlier: chart.earlier ?? container._chart?.earlier ?? []};
     container._chart = chart;
     if (!container._observer) {
         let width = container.clientWidth;
@@ -43,12 +50,11 @@ function drawPointsChart(container, chart) {
     const margin = {top: 24, right: 52, bottom: 28, left: 44};
     const start = Math.min(chart.start, events[0][0]);
     const end = Math.max(chart.end, events[events.length - 1][0], start + 60000);
-    const previous = chart.previous && {
-        name: chart.previous.name,
-        events: chart.previous.events.map(([ms, total]) => [chart.start + ms, total]).filter(([t]) => t <= end),
-    };
-    const previousAt = (t) => previous.events.findLast((e) => e[0] <= t)?.[1] ?? 0;
-    const top = Math.max(...events.map((e) => e[1]), previous ? previousAt(end) : 0);
+    const earlier = chart.earlier.map((run) => ({
+        ...run, events: run.events.map(([ms, total]) => [chart.start + ms, total]).filter(([t]) => t <= end),
+    }));
+    const totalAt = (run, t) => run.events.findLast((e) => e[0] <= t)?.[1] ?? 0;
+    const top = Math.max(...events.map((e) => e[1]), ...earlier.map((run) => totalAt(run, end)));
     const yStep = niceStep(top, 4);
     const yMax = Math.ceil(top / yStep) * yStep;
     const x = (t) => margin.left + (t - start) / (end - start) * (width - margin.left - margin.right);
@@ -57,7 +63,7 @@ function drawPointsChart(container, chart) {
     const last = events[events.length - 1];
     const svg = svgElement('svg', {
         width, height, viewBox: `0 0 ${width} ${height}`, tabindex: 0, role: 'img',
-        'aria-label': `Team points over time, ${last[1].toFixed(1)} points after ${events.length} gains.${previous ? ` ${previous.name} had ${previousAt(end).toFixed(1)} after the same time.` : ''} Arrow keys step through them.`,
+        'aria-label': `Team points over time, ${last[1].toFixed(1)} points after ${events.length} gains.${earlier.map((run) => ` ${run.name} had ${totalAt(run, end).toFixed(1)} after the same time.`).join('')} Arrow keys step through them.`,
     });
 
     for (let v = 0; v <= yMax + yStep / 2; v += yStep) {
@@ -80,14 +86,7 @@ function drawPointsChart(container, chart) {
     const line = steps(start, events);
     svg.append(svgElement('path', {class: 'chart-area', d: `${line}V${y(0)}Z`}));
     const lastY = y(last[1]);
-    if (previous) {
-        const total = previousAt(end), totalY = y(total);
-        svg.append(svgElement('path', {class: 'chart-line chart-previous', d: steps(chart.start, previous.events)}));
-        // Next to the other number, not on top of it.
-        const side = totalY >= lastY ? 1 : -1;
-        const labelY = Math.abs(totalY - lastY) < 16 ? lastY + side * 16 : totalY;
-        svg.append(svgElement('text', {class: 'chart-label chart-previous', x: x(end) + 8, y: labelY + 4}, total.toFixed(1)));
-    }
+    for (const run of earlier) svg.append(svgElement('path', {class: `chart-line chart-earlier chart-color-${run.color}`, d: steps(chart.start, run.events)}));
     svg.append(svgElement('path', {class: 'chart-line', d: line}));
     svg.append(svgElement('circle', {class: 'chart-dot', cx: x(end), cy: lastY, r: 4}));
     svg.append(svgElement('text', {class: 'chart-label', x: x(end) + 8, y: lastY + 4}, last[1].toFixed(1)));
@@ -121,13 +120,11 @@ function drawPointsChart(container, chart) {
         when.className = 'muted';
         when.textContent = `${CHART_DATE.format(t)} ${CHART_TIME.format(t)}`;
         tooltip.replaceChildren(value, detail, when);
-        if (previous && t >= chart.start) {
-            const then = previousAt(t), ahead = total - then;
-            const compared = document.createElement('div');
-            compared.className = 'chart-compared';
-            compared.textContent = `${previous.name}: ${then.toFixed(1)} (${Math.abs(ahead).toFixed(1)} ${ahead < 0 ? 'behind' : 'ahead'})`;
-            tooltip.append(compared);
-        }
+        if (t >= chart.start) tooltip.append(...earlier.map((run) => {
+            const then = totalAt(run, t), ahead = total - then;
+            return chartKey(run, `${run.name}: ${then.toFixed(1)} (${Math.abs(ahead).toFixed(1)} ${ahead < 0 ? 'behind' : 'ahead'})`, 'div');
+        }));
+        tooltip.style.top = `${svg.getBoundingClientRect().top - container.getBoundingClientRect().top + 8}px`;
         const left = x(t) + 12 + tooltip.offsetWidth > width ? x(t) - 12 - tooltip.offsetWidth : x(t) + 12;
         tooltip.style.left = `${Math.max(0, left)}px`;
     };
@@ -149,15 +146,13 @@ function drawPointsChart(container, chart) {
     });
 
     container.replaceChildren(svg, tooltip);
-    if (previous) {
+    if (earlier.length) {
         const legend = document.createElement('div');
         legend.className = 'chart-legend';
-        for (const [name, type] of [[chart.name, ''], [`${previous.name}, after the same time`, 'chart-previous']]) {
-            const item = document.createElement('span');
-            item.className = type;
-            item.textContent = name;
-            legend.append(item);
-        }
+        const now = chartKey({}, `${chart.name} `);
+        now.append(Object.assign(document.createElement('strong'), {textContent: last[1].toFixed(1)}));
+        legend.append(now, ...earlier.map((run) => chartKey(run, `${run.name} ${totalAt(run, end).toFixed(1)}`)),
+            Object.assign(document.createElement('span'), {className: 'muted', textContent: 'Earlier ones after the same time'}));
         container.prepend(legend);
     }
 }

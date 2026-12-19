@@ -62,29 +62,32 @@ def show(submission_id):
 @submission_result.route('/submission/<int:submission_id>/send', methods=['POST'])
 @login_required
 def send_anyway(submission_id):
-    """Queues a copy of a submission that our own test stopped, to go to Kattis untested.
+    """Puts a submission that our own test stopped back in the queue, to go to Kattis untested.
     Answers the dialog (submission_result.js) with JSON, a plain form with a redirect."""
     dialog = request.accept_mimetypes.best == 'application/json'
-    old = db.session.get(Submission, submission_id)
-    if old is None or not old.details or not json.loads(old.details).get('stopped_here'):
+    submission = db.session.get(Submission, submission_id)
+    details = json.loads(submission.details or '{}') if submission else {}
+    url = url_for('submission_result.show', submission_id=submission_id)
+    if details.get('skip_check'):   # somebody was faster
+        return {'url': url} if dialog else redirect(url)
+    if not details.get('stopped_here'):
         abort(404)
     speedrun = current_speedrun()
-    solve = get_full_solve(speedrun.id, old.problem_shortname)
-    if old.speedrun_id != speedrun.id or speedrun.has_ended:
+    solve = get_full_solve(speedrun.id, submission.problem_shortname)
+    if submission.speedrun_id != speedrun.id or speedrun.has_ended:
         error = 'This speedrun has ended.'
     elif solve:
-        error = f'{old.problem_shortname} is already solved by {solve.user.username}.'
+        error = f'{submission.problem_shortname} is already solved by {solve.user.username}.'
     else:
-        new = Submission(
-            details=json.dumps({'skip_check': True}),
-            **{name: getattr(old, name) for name in ('user_id', 'speedrun_id', 'language', 'problem_shortname',
-                                                    'problem_difficulty', 'breakpoints', 'source_code')})
-        db.session.add(new)
+        submission.details = json.dumps({'skip_check': True})
+        submission.status = Status.WAITING
+        submission.message = submission.score = submission.run_time = None
+        submission.judged = False
+        current_app.queue.checker.forget(submission_id)
         db.session.commit()
         emit_update_queue()
-        url = url_for('submission_result.show', submission_id=new.id)
         return {'url': url} if dialog else redirect(url)
     if dialog:
         return {'error': error}, 400
     flash(error, 'error')
-    return redirect(url_for('submission_result.show', submission_id=old.id))
+    return redirect(url)
