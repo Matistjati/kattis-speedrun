@@ -1,9 +1,10 @@
 from collections import defaultdict
 from datetime import timezone
 
+from sqlalchemy import func
 from sqlalchemy.orm import defer, joinedload
 
-from backend.models import Status, Submission
+from backend.models import SpeedRun, Status, Submission
 
 
 class Standings:
@@ -26,6 +27,7 @@ class Standings:
             .order_by(Submission.id)
             .all()
         )
+        self.speedrun = speedrun
         self.starts_at = speedrun.starts_at
         self.first_time = min((s.time for s in submissions), default=None)
         self.last_time = max((s.time for s in submissions), default=None)
@@ -60,11 +62,38 @@ class Standings:
     def chart(self, end=None):
         """What chart.js needs. Times are in ms; end is None for "until now"."""
         return {
+            'name': self.speedrun.name,
+            'previous': _previous(self.speedrun, self.starts_at or self.first_time),
             'start': epoch_ms(self.starts_at or self.first_time),
             'end': epoch_ms(end),
             'events': [[epoch_ms(t), round(total, 2), name, problem, round(gain, 2)]
                        for t, total, name, problem, gain in self.timeline],
         }
+
+
+_previous_cache = {}   # speedrun id -> (number of judged submissions, chart)
+
+
+def _previous(speedrun, start):
+    """The speedrun before this one, to compare with in the chart: its name and
+    [[ms since its start, total], ...], or None."""
+    if start is None:
+        return None
+    # By when they were held; imported ones don't have their ids in that order.
+    held = func.coalesce(SpeedRun.starts_at, func.min(Submission.time))
+    previous = (SpeedRun.query.join(Submission).filter(SpeedRun.id != speedrun.id)
+                .group_by(SpeedRun.id).having(held < start).order_by(held.desc()).first())
+    if previous is None:
+        return None
+    # The chart is sent out all the time, and this hardly ever changes.
+    judged = Submission.query.filter_by(speedrun_id=previous.id, judged=True).count()
+    cached = _previous_cache.get(previous.id)
+    if cached is None or cached[0] != judged:
+        standings = Standings(previous)
+        start = standings.starts_at or standings.first_time
+        cached = _previous_cache[previous.id] = judged, [
+            [max(0, int((t - start).total_seconds() * 1000)), round(total, 1)] for t, total, *_ in standings.timeline]
+    return {'name': previous.name, 'events': cached[1]} if cached[1] else None
 
 
 def points_of(submission):

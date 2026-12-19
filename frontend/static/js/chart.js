@@ -1,6 +1,8 @@
-// Step chart of the team's points over time, as inline SVG.
+// Step chart of the team's points over time, as inline SVG, with the previous speedrun
+// as far as it was after the same time.
 //
-// chart: {start, end, events: [[ms, total, username, shortname, gain], ...]}
+// chart: {name, start, end, events: [[ms, total, username, shortname, gain], ...],
+//         previous: {name, events: [[ms since its start, total], ...]} or null}
 
 const CHART_TIME = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Stockholm', hour: '2-digit', minute: '2-digit'});
 const CHART_DATE = new Intl.DateTimeFormat('en-GB', {timeZone: 'Europe/Stockholm', day: 'numeric', month: 'short'});
@@ -41,7 +43,12 @@ function drawPointsChart(container, chart) {
     const margin = {top: 24, right: 52, bottom: 28, left: 44};
     const start = Math.min(chart.start, events[0][0]);
     const end = Math.max(chart.end, events[events.length - 1][0], start + 60000);
-    const top = Math.max(...events.map((e) => e[1]));
+    const previous = chart.previous && {
+        name: chart.previous.name,
+        events: chart.previous.events.map(([ms, total]) => [chart.start + ms, total]).filter(([t]) => t <= end),
+    };
+    const previousAt = (t) => previous.events.findLast((e) => e[0] <= t)?.[1] ?? 0;
+    const top = Math.max(...events.map((e) => e[1]), previous ? previousAt(end) : 0);
     const yStep = niceStep(top, 4);
     const yMax = Math.ceil(top / yStep) * yStep;
     const x = (t) => margin.left + (t - start) / (end - start) * (width - margin.left - margin.right);
@@ -50,7 +57,7 @@ function drawPointsChart(container, chart) {
     const last = events[events.length - 1];
     const svg = svgElement('svg', {
         width, height, viewBox: `0 0 ${width} ${height}`, tabindex: 0, role: 'img',
-        'aria-label': `Team points over time, ${last[1].toFixed(1)} points after ${events.length} gains. Arrow keys step through them.`,
+        'aria-label': `Team points over time, ${last[1].toFixed(1)} points after ${events.length} gains.${previous ? ` ${previous.name} had ${previousAt(end).toFixed(1)} after the same time.` : ''} Arrow keys step through them.`,
     });
 
     for (let v = 0; v <= yMax + yStep / 2; v += yStep) {
@@ -69,13 +76,21 @@ function drawPointsChart(container, chart) {
             xStep >= 1440 * MINUTE ? CHART_DATE.format(t) : CHART_TIME.format(t)));
     }
 
-    let line = `M${x(start)},${y(0)}`;
-    for (const [t, total] of events) line += `H${x(t)}V${y(total)}`;
-    line += `H${x(end)}`;
+    const steps = (from, points) => `M${x(from)},${y(0)}${points.map(([t, total]) => `H${x(t)}V${y(total)}`).join('')}H${x(end)}`;
+    const line = steps(start, events);
     svg.append(svgElement('path', {class: 'chart-area', d: `${line}V${y(0)}Z`}));
+    const lastY = y(last[1]);
+    if (previous) {
+        const total = previousAt(end), totalY = y(total);
+        svg.append(svgElement('path', {class: 'chart-line chart-previous', d: steps(chart.start, previous.events)}));
+        // Next to the other number, not on top of it.
+        const side = totalY >= lastY ? 1 : -1;
+        const labelY = Math.abs(totalY - lastY) < 16 ? lastY + side * 16 : totalY;
+        svg.append(svgElement('text', {class: 'chart-label chart-previous', x: x(end) + 8, y: labelY + 4}, total.toFixed(1)));
+    }
     svg.append(svgElement('path', {class: 'chart-line', d: line}));
-    svg.append(svgElement('circle', {class: 'chart-dot', cx: x(end), cy: y(last[1]), r: 4}));
-    svg.append(svgElement('text', {class: 'chart-label', x: x(end) + 8, y: y(last[1]) + 4}, last[1].toFixed(1)));
+    svg.append(svgElement('circle', {class: 'chart-dot', cx: x(end), cy: lastY, r: 4}));
+    svg.append(svgElement('text', {class: 'chart-label', x: x(end) + 8, y: lastY + 4}, last[1].toFixed(1)));
 
     // Crosshair and tooltip, snapping to the nearest gain.
     const crosshair = svgElement('line', {class: 'chart-crosshair', y1: margin.top, y2: height - margin.bottom, visibility: 'hidden'});
@@ -106,6 +121,13 @@ function drawPointsChart(container, chart) {
         when.className = 'muted';
         when.textContent = `${CHART_DATE.format(t)} ${CHART_TIME.format(t)}`;
         tooltip.replaceChildren(value, detail, when);
+        if (previous && t >= chart.start) {
+            const then = previousAt(t), ahead = total - then;
+            const compared = document.createElement('div');
+            compared.className = 'chart-compared';
+            compared.textContent = `${previous.name}: ${then.toFixed(1)} (${Math.abs(ahead).toFixed(1)} ${ahead < 0 ? 'behind' : 'ahead'})`;
+            tooltip.append(compared);
+        }
         const left = x(t) + 12 + tooltip.offsetWidth > width ? x(t) - 12 - tooltip.offsetWidth : x(t) + 12;
         tooltip.style.left = `${Math.max(0, left)}px`;
     };
@@ -127,4 +149,15 @@ function drawPointsChart(container, chart) {
     });
 
     container.replaceChildren(svg, tooltip);
+    if (previous) {
+        const legend = document.createElement('div');
+        legend.className = 'chart-legend';
+        for (const [name, type] of [[chart.name, ''], [`${previous.name}, after the same time`, 'chart-previous']]) {
+            const item = document.createElement('span');
+            item.className = type;
+            item.textContent = name;
+            legend.append(item);
+        }
+        container.prepend(legend);
+    }
 }
