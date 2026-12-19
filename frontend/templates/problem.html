@@ -7,7 +7,15 @@
 <script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
 <div id="problem-warnings" role="status">{% include '_problem_warnings.html' %}</div>
 <div class="problem-page">
-<h1>{{ name }}</h1>
+<header class="problem-head">
+    <h1>{{ name }}</h1>
+    {# The colour goes by the upper end of a range like "1.7 - 1.9", as in the problem list. #}
+    {% set hardest = (difficulty or '').split(' - ')|last|float %}
+    <p>
+        Difficulty {% if difficulty %}<span class="diff-badge diff-{{ 'easy' if hardest < 2.8 else 'medium' if hardest < 5.5 else 'hard' }}">{{ difficulty }}</span>{% else %}?{% endif %}
+        {% if statement and statement.time_limit %}<span>Time limit <strong>{{ statement.time_limit }}</strong></span>{% endif %}
+    </p>
+</header>
 
 <aside class="problem-side">
     {% if current_user.is_authenticated %}
@@ -25,8 +33,6 @@
     {% endif %}
     <section>
         <dl class="problem-facts">
-            <dt>Difficulty</dt><dd>{{ difficulty or '?' }}</dd>
-            {% if statement and statement.time_limit %}<dt>Time limit</dt><dd>{{ statement.time_limit }}</dd>{% endif %}
             {% if statement and statement.memory_limit %}<dt>Memory limit</dt><dd>{{ statement.memory_limit }}</dd>{% endif %}
             {% if problem and problem.solution %}<dt>Shortest solution</dt><dd>{{ problem.solution.bytes }} bytes, {{ problem.solution.language }}</dd>{% endif %}
         </dl>

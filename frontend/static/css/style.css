@@ -565,7 +565,11 @@ button.plain:hover { background: #ececf2; }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 main.wide { max-width: 1360px; }
 .problem-page { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; column-gap: 40px; }
-.problem-page h1 { grid-column: 1; }
+.problem-head { grid-column: 1; max-width: 860px; margin: 0 0 20px; text-align: center; }
+.problem-head h1 { margin: 0 0 8px; }
+.problem-head p { margin: 0; color: var(--muted); }
+.problem-head p > span:last-child:not(.diff-badge) { margin-left: 20px; }
+.problem-head strong { color: var(--text); font-weight: 500; }
 .problem-statement { grid-column: 1; grid-row: 2; }
 .problem-side { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 24px; }
 .problem-side h2 { margin: 0 0 10px; }
@@ -577,7 +581,7 @@ main.wide { max-width: 1360px; }
 .attachments { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
 @media (max-width: 900px) {
     .problem-page { display: flex; flex-direction: column; gap: 20px; }
-    .problem-page h1 { margin: 0; }
+    .problem-head { margin: 0; }
     .problem-side { order: 1; }
 }
 
@@ -613,6 +617,22 @@ main.wide { max-width: 1360px; }
 .difficulty-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .difficulty-filter input[type="number"] { width: 80px; margin-left: 4px; }
 .difficulty-filter button { padding: 8px 18px; }
+
+/* ── "Lock in" cats (fixed at the bottom right of every page). Muted videos, a
+   tenth of the size of a gif ── */
+.lock-in-gif {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    width: 160px;
+    height: auto;
+    z-index: 100;
+    border-radius: var(--radius);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    pointer-events: none;
+}
+/* It would cover the text on a phone. */
+@media (max-width: 700px) { .lock-in-gif { display: none; } }
 
 /* ── Flash messages ─────────────────────────────────── */
 .flashes {
