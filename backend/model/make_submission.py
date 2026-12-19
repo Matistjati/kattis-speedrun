@@ -5,7 +5,7 @@ import re
 import tempfile
 from tempfile import NamedTemporaryFile
 
-from backend.models import Submission, db, SpeedRun, get_status_name_from_value
+from backend.models import Submission, db, current_speedrun, get_status_name_from_value
 
 SUFFIX_MAP = {
     'Python 3': '.py',
@@ -57,13 +57,13 @@ def submit_to_kattis(submission: Submission):
     print(f"about to judge {submission.problem_shortname}")
     res = submit.submit(submission.problem_shortname, files)
     if not isinstance(res, tuple):
-        speed_run = SpeedRun.query.filter_by().first()
+        speed_run = current_speedrun()
         speed_run.time_till_next_submission_token = int(res)
         db.session.commit()
         print(f"next token in {res} seconds")
         return False
     else:
-        speed_run = SpeedRun.query.filter_by().first()
+        speed_run = current_speedrun()
         speed_run.time_till_next_submission_token = -1
         db.session.commit()
         verdict, cpu_time, score, kattis_submission_id = res

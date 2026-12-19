@@ -2,7 +2,7 @@ from queue import PriorityQueue
 import time
 import threading
 
-from backend.models import get_top_submission, Status, db, SpeedRun, Submission
+from backend.models import get_top_submission, Status, db, current_speedrun
 from backend.model.make_submission import submit_to_kattis
 from backend.data_emit.queue_data import emit_update_queue
 
@@ -27,7 +27,7 @@ class EventHandler:
                         last_judged_time = time.time()
                     else:
                         if time.time() - last_judged_time > 60:
-                            speed_run = SpeedRun.query.first()
+                            speed_run = current_speedrun()
                             speed_run.time_till_next_submission_token = -1
                             db.session.commit()
             except (Exception, SystemExit) as exc:

@@ -3,7 +3,7 @@ import os
 
 from flask import Blueprint, render_template
 
-from backend.models import Submission, Status
+from backend.models import Submission, Status, current_speedrun
 
 shortest_unsolved = Blueprint('shortest_unsolved', __name__, template_folder='../../frontend/templates')
 
@@ -13,11 +13,12 @@ _CSV_PATH = os.path.join(os.path.dirname(__file__), '..', 'data', 'kattis_proble
 
 
 def _excluded_shortnames():
-    """Shortnames to hide: problems already Accepted, plus those with a
-    submission still waiting in the queue (unjudged)."""
+    """Shortnames to hide: problems already Accepted in the live speedrun, plus
+    those with a submission still waiting in its queue (unjudged)."""
     rows = (
         Submission.query
         .with_entities(Submission.problem_shortname)
+        .filter(Submission.speedrun_id == current_speedrun().id)
         .filter(
             (Submission.status == Status.ACCEPTED) | (Submission.judged == False)
         )

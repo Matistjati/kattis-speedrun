@@ -4,7 +4,7 @@ import json
 from flask import render_template, request, redirect, url_for, flash, Blueprint
 from flask_login import LoginManager, login_required, current_user
 
-from backend.models import db, User, Submission
+from backend.models import db, User, Submission, current_speedrun
 from backend.scraping.get_difficulty import get_difficulty
 from backend.data_emit.queue_data import emit_update_queue
 from backend.extensions import socketio
@@ -52,6 +52,7 @@ def show():
             language=language,
             source_code=source_code,
             user_id=current_user.id,
+            speedrun_id=current_speedrun().id,
             problem_difficulty=difficulty
         )
 

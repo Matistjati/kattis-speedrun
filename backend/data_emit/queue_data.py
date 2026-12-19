@@ -1,4 +1,4 @@
-from backend.models import User, Submission, Status, SpeedRun, db
+from backend.models import User, Submission, Status, current_speedrun, db
 from backend.extensions import socketio
 from sqlalchemy import func, select
 from sqlalchemy.orm import aliased
@@ -7,52 +7,17 @@ from zoneinfo import ZoneInfo
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
 
-def _local_time(dt):
+def _local_time(dt, fmt="%H:%M"):
     """Submission times are stored naive-UTC; render them in Stockholm time."""
-    return dt.replace(tzinfo=timezone.utc).astimezone(STOCKHOLM).strftime("%H:%M")
+    return dt.replace(tzinfo=timezone.utc).astimezone(STOCKHOLM).strftime(fmt)
 
-def get_queue_emission_data():
-    data = {
-        "pending": [],
-        "judged": []
-    }
-    # Display (and the worker) process hardest-first, so keep the 10 *hardest*
-    # pending submissions — ordering ascending here would drop the hard ones.
-    queued_submissions = Submission.query.filter(Submission.judged==False).order_by(Submission.problem_difficulty.desc()).limit(10).all()
+def kattis_url(submission):
+    if not submission.submission_id:
+        return None
+    return f"https://open.kattis.com/submissions/{submission.submission_id}"
 
-    for submission in queued_submissions:
-        sub = {
-            "problem_shortname": submission.problem_shortname,
-            "language": submission.language,
-            "user_name": User.query.get(submission.user_id).username,
-            "submitted_at": _local_time(submission.time),
-            "problem_difficulty": submission.problem_difficulty,
-            "status": submission.status.value,
-        }
-        data["pending"].append(sub)
-
-    judged_submissions = Submission.query.filter(Submission.judged==True).order_by(Submission.time.desc()).limit(10).all()
-    for submission in judged_submissions:
-        sub = {
-            "problem_shortname": submission.problem_shortname,
-            "language": submission.language,
-            "user_name": User.query.get(submission.user_id).username,
-            "submitted_at": _local_time(submission.time),
-            "problem_difficulty": submission.problem_difficulty,
-            "verdict": submission.status.value,
-            "run_time": submission.run_time,
-            "score": submission.score,
-            "kattis_url": (
-                f"https://open.kattis.com/submissions/{submission.submission_id}"
-                if submission.submission_id else None
-            ),
-        }
-        data["judged"].append(sub)
-
-    data["pending"].sort(key=lambda x: x["problem_difficulty"], reverse=True)
-    data["token_refresh"] = SpeedRun.query.first().time_till_next_submission_token
-
-
+def get_leaderboard(speedrun_id):
+    """``[(username, score)]``, best first, for one speedrun."""
     submission_with_ranks = (
         db.session.query(
             Submission.id,
@@ -67,6 +32,7 @@ def get_queue_emission_data():
             )
             .label('rnk')
         )
+        .filter(Submission.speedrun_id == speedrun_id)
     ).subquery()
 
     top_submissions = (
@@ -87,9 +53,50 @@ def get_queue_emission_data():
         .all()
     )
 
-    data["user_scores"] = [(User.query.get(user_id).username, total_score or 0) for user_id, total_score in user_total_scores]
-    print(data["user_scores"])
-    data["user_scores"].sort(key=lambda x: x[1], reverse=True)
+    scores = [(User.query.get(user_id).username, total_score or 0) for user_id, total_score in user_total_scores]
+    scores.sort(key=lambda x: x[1], reverse=True)
+    return scores
+
+def get_queue_emission_data():
+    speedrun = current_speedrun()
+    data = {
+        "pending": [],
+        "judged": []
+    }
+    # Display (and the worker) process hardest-first, so keep the 10 *hardest*
+    # pending submissions — ordering ascending here would drop the hard ones.
+    queued_submissions = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==False).order_by(Submission.problem_difficulty.desc()).limit(10).all()
+
+    for submission in queued_submissions:
+        sub = {
+            "problem_shortname": submission.problem_shortname,
+            "language": submission.language,
+            "user_name": User.query.get(submission.user_id).username,
+            "submitted_at": _local_time(submission.time),
+            "problem_difficulty": submission.problem_difficulty,
+            "status": submission.status.value,
+        }
+        data["pending"].append(sub)
+
+    judged_submissions = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==True).order_by(Submission.time.desc()).limit(10).all()
+    for submission in judged_submissions:
+        sub = {
+            "problem_shortname": submission.problem_shortname,
+            "language": submission.language,
+            "user_name": User.query.get(submission.user_id).username,
+            "submitted_at": _local_time(submission.time),
+            "problem_difficulty": submission.problem_difficulty,
+            "verdict": submission.status.value,
+            "run_time": submission.run_time,
+            "score": submission.score,
+            "kattis_url": kattis_url(submission),
+        }
+        data["judged"].append(sub)
+
+    data["pending"].sort(key=lambda x: x["problem_difficulty"], reverse=True)
+    data["token_refresh"] = speedrun.time_till_next_submission_token
+
+    data["user_scores"] = get_leaderboard(speedrun.id)
 
     return data
 

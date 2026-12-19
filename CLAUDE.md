@@ -22,8 +22,12 @@ python3.12 backend/app.py         # serves on 0.0.0.0:5000 (debug reloader on)
 - **Use `python3.12`, not `python3`.** On this machine bare `python3` is 3.10 and lacks
   the dependencies; the project's packages (Flask, lxml 6.x, etc.) live under 3.12, which
   is also what the `flask` CLI uses.
-- First-time DB setup: `flask init_db` creates the schema and seeds the single `SpeedRun`
+- First-time DB setup: `flask init_db` creates the schema and seeds the first `SpeedRun`
   row. The DB lives at `instance/app.db`.
+- **Start a new speedrun:** `flask new_speedrun "December 2026"`. The newest `SpeedRun` row
+  is the live one; the previous one moves to `/history`. Safe while the server is running.
+- `flask upgrade_db` migrates a DB from before multiple speedruns existed (backs it up
+  first, no-op if already current). `deploy.sh` runs it on every deploy.
 - **Kattis auth:** submissions require `~/.kattisrc` (the `[user]` token + `[kattis]`
   URLs). Without it, `submit.py` calls `sys.exit(1)`, which the queue worker now catches.
 - The background judging thread starts in `app.py`'s `__main__` block (gated on
@@ -54,7 +58,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   ssh -A po 'cd ~/dev/kattis-speedrun && ./deploy.sh'
   ```
   `deploy.sh` does `git pull --ff-only`, `pip install -r requirements.txt` into the venv,
-  and `sudo systemctl restart kattis-speedrun`. `instance/` (DB + secret key) and
+  stops the service, runs `flask upgrade_db`, and starts it again. `instance/` (DB + secret key) and
   `.kattisrc` are gitignored, so the pull never touches the live DB or the Kattis token.
 - **Sync the DB up** (overwrites the server's, e.g. seeding from local): stop the service
   first for a clean SQLite copy —
@@ -67,8 +71,10 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
 - `backend/app.py` — app factory (`create_app`), blueprint registration, `/` and
   `/debug/db` routes, the SocketIO handlers, `init_db` CLI command, and
   `load_secret_key()` (see gotchas). Starts the judging thread.
-- `backend/models.py` — `User` (username-only, no password), `Submission`, `SpeedRun`,
-  and the `Status` enum.
+- `backend/models.py` — `User` (username-only, no password), `Submission` (belongs to a
+  `SpeedRun`), `SpeedRun`, the `Status` enum, and `current_speedrun()` (highest id).
+  Anything live (queue, leaderboard, shortest unsolved) must filter on its id.
+- `backend/migrate.py` — `upgrade_db()`, the schema migration.
 - `backend/login/` — `login.py` (username-only, auto-creates the account on first login),
   `logout.py`.
 - `backend/model/`
@@ -76,7 +82,10 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     (single/multi). Uploaded files are stored in `Submission.source_code` as a JSON
     list `[{name, content}, ...]`; the textarea path stores a plain string.
   - `submission_queue.py` — `/queue` page.
-  - `eventhandler.py` — the worker loop: picks the hardest unjudged submission, relays it
+  - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
+    all submissions).
+  - `eventhandler.py` — the worker loop: picks the hardest unjudged submission (live
+    speedrun first), relays it
     to Kattis, records the verdict, re-emits the queue. Wrapped in try/except so one bad
     submission can't kill the thread.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
@@ -93,6 +102,10 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   queue priority). Difficulty can be a single value (`"3.4"`) or a range (`"1.7 - 1.9"`);
   the scraper regex-extracts all numbers and returns the **max** (returns `None` on a bad
   shortname, which `/submit` rejects with "Invalid problem shortname").
+- `backend/scraping/scrape_lengths.py` — rebuilds `backend/data/kattis_problems_by_length.csv`
+  (statement lengths behind `/shortest-unsolved`), spreading the requests over ssh hosts:
+  `python backend/scraping/scrape_lengths.py CACHE_DIR po knuth pobackup`. Re-run it before a
+  new speedrun, with an empty cache dir. Takes about half an hour.
 - `kattis-cli/submit.py` — vendored + customized: `submit(problem, files)` returns
   `(verdict, cpu_time, score, kattis_submission_id)` (or an int = seconds until the next
   submission token), instead of acting as a CLI.

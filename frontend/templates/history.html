@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+
+{% block title %}History{% endblock %}
+
+{% block content %}
+<h1>Past speedruns</h1>
+{% if speedruns %}
+<div class="table-scroll">
+<table class="submission-table">
+    <thead>
+        <tr>
+            <th>Speedrun</th>
+            <th>First submission</th>
+            <th>Last submission</th>
+            <th>Winner</th>
+            <th class="col-num">Participants</th>
+            <th class="col-num">Submissions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for s in speedruns %}
+        <tr>
+            <td><a href="{{ url_for('history.show_speedrun', speedrun_id=s.id) }}">{{ s.name }}</a></td>
+            <td>{{ s.start or '–' }}</td>
+            <td>{{ s.end or '–' }}</td>
+            <td>{{ s.leaderboard[0][0] if s.leaderboard else '–' }}</td>
+            <td class="col-num">{{ s.participants }}</td>
+            <td class="col-num">{{ s.submissions }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% else %}
+<p>No past speedruns yet.</p>
+{% endif %}
+{% endblock %}

@@ -2,6 +2,7 @@ import secrets
 from datetime import datetime, timedelta
 import threading
 
+import click
 from flask import Flask, request, jsonify, make_response, redirect, url_for, render_template
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from flask_socketio import SocketIO, emit, join_room
@@ -10,12 +11,14 @@ from flask_sqlalchemy import SQLAlchemy
 from backend.extensions import socketio
 from backend.model import eventhandler
 import os
-from backend.models import db, User, SpeedRun
+from backend.models import db, User, SpeedRun, current_speedrun
+from backend.migrate import upgrade_db
 from backend.login.login import login
 from backend.login.logout import logout
 from backend.model.submission_queue import submission_queue
 from backend.model.submit_route import submit_bp
 from backend.model.shortest_unsolved import shortest_unsolved
+from backend.model.history import history
 from backend.data_emit.queue_data import emit_update_queue
 
 
@@ -61,7 +64,7 @@ def create_app():
     login_manager.init_app(app)
     socketio.init_app(app)
 
-    for blueprint in [login, submission_queue, submit_bp, shortest_unsolved, logout]:
+    for blueprint in [login, submission_queue, submit_bp, shortest_unsolved, history, logout]:
         app.register_blueprint(blueprint)
 
     @app.cli.command('init_db')
@@ -69,10 +72,29 @@ def create_app():
         with app.app_context():
             db.create_all()
 
-        db.session.add(SpeedRun())
+        if current_speedrun() is None:
+            db.session.add(SpeedRun(name=datetime.now().strftime('%B %Y')))
 
         #add_user
         db.session.commit()
+
+    @app.cli.command('upgrade_db')
+    def upgrade_db_command():
+        """Bring an older app.db up to the current schema (safe to re-run)."""
+        print(upgrade_db(os.path.join(app.instance_path, 'app.db')))
+
+    @app.cli.command('new_speedrun')
+    @click.argument('name')
+    def new_speedrun(name):
+        """Start a new speedrun; the one running until now moves to /history."""
+        previous = current_speedrun()
+        speedrun = SpeedRun(name=name)
+        if previous:
+            # Kattis' token countdown belongs to the account, not the speedrun.
+            speedrun.time_till_next_submission_token = previous.time_till_next_submission_token
+        db.session.add(speedrun)
+        db.session.commit()
+        print(f"Started speedrun {speedrun.id}: {name}")
 
     return app
 

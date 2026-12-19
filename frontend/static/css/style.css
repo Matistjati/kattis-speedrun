@@ -63,6 +63,7 @@ a:hover { text-decoration: underline; }
 .navbar {
     display: flex;
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 2px;
     background-color: var(--header-bg);
@@ -131,6 +132,10 @@ main {
 .leaderboard-section #leaderboard {
     max-width: 480px;
 }
+
+.muted { color: var(--muted); }
+
+.table-scroll { overflow-x: auto; }
 
 /* ── Tables ─────────────────────────────────────────── */
 table {
@@ -358,59 +363,6 @@ form[action="/login"] .form-control { flex: 1; }
     border-radius: 20px;
     padding: 8px 16px;
     display: inline-block;
-}
-
-/* ── "Lock in" cat (fixed bottom-right of the queue page) ── */
-.lock-in-gif {
-    position: fixed;
-    right: 16px;
-    bottom: 16px;
-    width: 160px;
-    height: auto;
-    z-index: 100;
-    border-radius: var(--radius);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
-    pointer-events: none;
-}
-
-.lock-in-seal {
-    right: 192px;
-}
-
-.lock-in-3 {
-    right: 368px;
-}
-
-.lock-in-winston {
-    right: 544px;
-}
-
-.lock-in-pufferfish {
-    right: 720px;
-}
-
-.lock-in-standing-cat {
-    right: 896px;
-}
-
-.lock-in-flying-cat {
-    right: 1072px;
-}
-
-/* Second row, stacked above the first (the bottom row was getting too wide). */
-.lock-in-cat-tongue {
-    right: 16px;
-    bottom: 208px;
-}
-
-.lock-in-happy-cat {
-    right: 192px;
-    bottom: 168px;
-}
-
-.lock-in-streamer {
-    right: 1072px;
-    bottom: 120px;
 }
 
 /* ── Flash messages ─────────────────────────────────── */

@@ -15,6 +15,7 @@
         <a href="{{ url_for('submission_queue.show') }}">Queue</a>
         <a href="{{ url_for('submit.show') }}">Submit</a>
         <a href="{{ url_for('shortest_unsolved.show') }}">Shortest unsolved</a>
+        <a href="{{ url_for('history.show') }}">History</a>
         {% if current_user.is_authenticated %}
         <a href="{{ url_for('logout.show') }}">Log out</a>
         {% else %}
@@ -35,17 +36,5 @@
         {% endif %}
         {% endwith %}
     </main>
-
-    <img class="lock-in-gif" src="{{ url_for('static', filename='img/lock-in-silly-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-seal" src="{{ url_for('static', filename='img/seal.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-3" src="{{ url_for('static', filename='img/lock-in-3.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-winston" src="{{ url_for('static', filename='img/winston-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-pufferfish" src="{{ url_for('static', filename='img/pufferfish-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-standing-cat" src="{{ url_for('static', filename='img/standing-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-flying-cat" src="{{ url_for('static', filename='img/flying-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-cat-tongue" src="{{ url_for('static', filename='img/cat-tongue.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-happy-cat" src="{{ url_for('static', filename='img/happy-cat.gif') }}" alt="Lock in">
-    <img class="lock-in-gif lock-in-streamer" src="{{ url_for('static', filename='img/streamer.gif') }}" alt="Lock in">
-
 </body>
 </html>

@@ -1,8 +1,9 @@
 {% extends 'base.html' %}
 
-{% block title %}Session Details{% endblock %}
+{% block title %}{{ speedrun.name }}{% endblock %}
 
 {% block content %}
+<h1>{{ speedrun.name }}</h1>
 <h2 id="refresh-counter">Time till refresh: -- seconds</h2>
 <div class="queue-layout">
     <div class="queue-row">
