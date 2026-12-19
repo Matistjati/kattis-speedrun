@@ -111,7 +111,9 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   submission token), instead of acting as a CLI.
 - `frontend/` — Jinja templates (`base.html` is the shared layout/nav) and static
   CSS/JS. `static/js/submit.js` handles drag-and-drop upload and infers shortname +
-  language from filenames. `static/js/queue.js` renders the live queue/leaderboard.
+  language from filenames. `static/js/queue_render.js` draws the
+  queue/leaderboard: once inline from the data `/queue` is served with (so reloads don't
+  flash empty tables), then on every socket update via `queue.js`.
 
 ## Gotchas / conventions
 

@@ -3,6 +3,7 @@
 {% block title %}{{ speedrun.name }}{% endblock %}
 
 {% block content %}
+<script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
 <h1>{{ speedrun.name }}</h1>
 <h2 id="refresh-counter">Time till refresh: -- seconds</h2>
 <div class="queue-layout">
@@ -54,5 +55,6 @@
     </section>
 </div>
 
+<script>renderQueue({{ queue_data|tojson }});</script>
 <script type="module" src="{{ url_for('static', filename='js/queue.js') }}"></script>
 {% endblock %}
