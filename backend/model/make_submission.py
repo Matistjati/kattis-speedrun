@@ -5,6 +5,7 @@ import re
 import tempfile
 from tempfile import NamedTemporaryFile
 
+from backend.data_emit.queue_data import emit_update_queue
 from backend.models import Submission, db, current_speedrun, get_status_name_from_value
 
 SUFFIX_MAP = {
@@ -55,7 +56,14 @@ def submit_to_kattis(submission: Submission):
 
     # Call the submit function from the submit module
     print(f"about to judge {submission.problem_shortname}")
-    res = submit.submit(submission.problem_shortname, files)
+
+    def save_kattis_id(kattis_submission_id):
+        # Right away, so the link is there during judging and survives a restart.
+        submission.submission_id = kattis_submission_id
+        db.session.commit()
+        emit_update_queue()
+
+    res = submit.submit(submission.problem_shortname, files, on_submitted=save_kattis_id)
     if not isinstance(res, tuple):
         speed_run = current_speedrun()
         speed_run.time_till_next_submission_token = int(res)
@@ -66,8 +74,7 @@ def submit_to_kattis(submission: Submission):
         speed_run = current_speedrun()
         speed_run.time_till_next_submission_token = -1
         db.session.commit()
-        verdict, cpu_time, score, kattis_submission_id = res
-        submission.submission_id = kattis_submission_id
+        verdict, cpu_time, score, _ = res
 
     if not len(score):
         if verdict == 'Accepted':

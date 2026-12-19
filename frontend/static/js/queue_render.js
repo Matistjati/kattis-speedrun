@@ -45,7 +45,7 @@ function renderQueue(data) {
             ${problemCell(element.problem_shortname)}
             <td>${element.user_name}</td>
             <td>${element.submitted_at}</td>
-            ${verdictCell(element.status)}
+            ${verdictCell(element.status, element.kattis_url)}
         `;
         queue_element.appendChild(submission);
     });

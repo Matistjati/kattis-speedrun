@@ -100,15 +100,17 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   intentionally not shown.
 - `backend/scraping/get_difficulty.py` — scrapes a problem's difficulty (used as the
   queue priority). Difficulty can be a single value (`"3.4"`) or a range (`"1.7 - 1.9"`);
-  the scraper regex-extracts all numbers and returns the **max** (returns `None` on a bad
-  shortname, which `/submit` rejects with "Invalid problem shortname").
+  it returns `(max, breakpoints)`, or `None` on a bad shortname, which `/submit` rejects with
+  "Invalid problem shortname". For a range, the breakpoints (score → difficulty) come from
+  the graph on the problem's `/statistics` page and are stored on the submission.
 - `backend/scraping/scrape_lengths.py` — rebuilds `backend/data/kattis_problems_by_length.csv`
   (statement lengths behind `/shortest-unsolved`), spreading the requests over ssh hosts:
   `python backend/scraping/scrape_lengths.py CACHE_DIR po knuth pobackup`. Re-run it before a
   new speedrun, with an empty cache dir. Takes about half an hour.
 - `kattis-cli/submit.py` — vendored + customized: `submit(problem, files)` returns
   `(verdict, cpu_time, score, kattis_submission_id)` (or an int = seconds until the next
-  submission token), instead of acting as a CLI.
+  submission token), instead of acting as a CLI. `on_submitted` gets the Kattis id before
+  judging starts, so the link is saved even if the app restarts meanwhile.
 - `frontend/` — Jinja templates (`base.html` is the shared layout/nav) and static
   CSS/JS. `static/js/submit.js` handles drag-and-drop upload and infers shortname +
   language from filenames. `static/js/queue_render.js` draws the
@@ -126,8 +128,12 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   cookie. Don't go back to a per-start random key.
 - Login is **username-only** — there are no passwords and no `/register`. First login with
   a new username auto-creates the account.
-- Scoring: leaderboard weight = `(best_score / 100) * problem_difficulty`, taking each
-  user's best submission per problem. `queue.js` renders each leaderboard score to one
+- Scoring follows Kattis (`Submission.points`): an accepted submission is worth the
+  difficulty of the highest breakpoint its score reaches, or the plain difficulty when the
+  problem has none. Each problem counts once per speedrun, and all its points go to the last
+  user whose submission raised the score (`get_leaderboard()`). Speedruns with
+  `shared_points = False` (June 2026) keep the old rule: `(score / 100) * difficulty` of
+  every user's own best. `queue_render.js` renders each leaderboard score to one
   decimal (`toFixed(1)`), right-aligned with `tabular-nums` via the `.lb-score` span.
 - Editing `.py` files trips the Werkzeug reloader (brief restart); editing templates /
   CSS / JS is hot (no restart). Prefer the hot path for live tweaks — the app runs live.

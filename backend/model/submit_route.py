@@ -42,10 +42,11 @@ def show():
             flash('Provide code or upload at least one file.', 'error')
             return redirect(url_for('submit.show'))
 
-        difficulty = get_difficulty(shortname)
-        if difficulty is None:
+        found = get_difficulty(shortname)
+        if found is None:
             flash('Invalid problem shortname.', 'error')
             return redirect(url_for('submit.show'))
+        difficulty, breakpoints = found
 
         submission = Submission(
             problem_shortname=shortname,
@@ -53,7 +54,8 @@ def show():
             source_code=source_code,
             user_id=current_user.id,
             speedrun_id=current_speedrun().id,
-            problem_difficulty=difficulty
+            problem_difficulty=difficulty,
+            breakpoints=json.dumps(breakpoints) if breakpoints else None
         )
 
         db.session.add(submission)

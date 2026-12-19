@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from enum import Enum
 import threading
@@ -13,6 +14,9 @@ class SpeedRun(db.Model):
     __tablename__ = 'speedrun'
     id            = db.Column(db.Integer, primary_key=True)
     name          = db.Column(db.String(64), nullable=False)
+    # True: a problem's points go to one person, see get_leaderboard(). False for
+    # speedruns from before that rule: everyone scores their own best submission.
+    shared_points = db.Column(db.Boolean, default=True, nullable=False)
     time_till_next_submission_token = db.Column(db.Integer, default=60, nullable=False)
 
 
@@ -56,6 +60,8 @@ class Submission(db.Model):
     submission_id = db.Column(db.Integer)
     message = db.Column(db.String(256))
     problem_difficulty = db.Column(db.Float, nullable=False)
+    # JSON [[score, difficulty], ...] when the difficulty depends on the score
+    breakpoints = db.Column(db.Text)
     source_code = db.Column(db.Text, nullable=False)
     status = db.Column(db.Enum(Status), default=Status.WAITING, nullable=False)
     run_time = db.Column(db.Float)
@@ -65,6 +71,19 @@ class Submission(db.Model):
     user = db.relationship('User', backref='submissions')
     speedrun = db.relationship('SpeedRun', backref='submissions')
     
+    @property
+    def points(self):
+        """Points this is worth on Kattis: the difficulty of the highest
+        breakpoint the score reaches, or the plain difficulty without any."""
+        if self.status != Status.ACCEPTED:
+            return 0
+        if not self.breakpoints:
+            return self.problem_difficulty
+        breakpoints = json.loads(self.breakpoints)
+        # The lowest breakpoint is passed by every accepted submission.
+        return max(difficulty for score, difficulty in breakpoints
+                   if self.score >= score or score == breakpoints[0][0])
+
     def __repr__(self):
         return f'<Submission {self.id} by {self.user_id} for {self.problem_shortname}>'
 

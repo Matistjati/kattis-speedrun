@@ -26,7 +26,7 @@ def _summary(speedrun):
         'participants': users,
         'start': _local_time(first, '%d %b %Y %H:%M') if first else None,
         'end': _local_time(last, '%d %b %Y %H:%M') if last else None,
-        'leaderboard': get_leaderboard(speedrun.id),
+        'leaderboard': get_leaderboard(speedrun),
     }
 
 

@@ -390,7 +390,8 @@ def show_judgement(submission_url, cfg):
         time.sleep(0.25)
 
 
-def submit(problem, files):
+def submit(problem, files, on_submitted=None):
+    """on_submitted(submission_id) is called before waiting for the verdict."""
 
     try:
         cfg = get_config()
@@ -470,10 +471,11 @@ extension "{ext}"''')
         pass
 
     if submission_url:
+        kattis_submission_id = int(submission_url.rsplit('/', 1)[1])
+        if on_submitted:
+            on_submitted(kattis_submission_id)
         res = show_judgement(submission_url, cfg)
         if not res:
             sys.exit(1)
         print(f"{res=}")
-        m = re.search(r'Submission ID: (\d+)', plain_result)
-        kattis_submission_id = int(m.group(1)) if m else None
         return res + (kattis_submission_id,)
