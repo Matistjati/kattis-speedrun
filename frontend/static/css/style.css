@@ -679,36 +679,43 @@ main.wide:has(.problem-page) { max-width: 1480px; }
 /* ── "Lock in" cats and others (fixed at the bottom of every page). Muted videos, a
    tenth of the size of a gif ── */
 .lock-in-gif {
+    /* As wide as the room next to the page (and a scrollbar), up to 160px. */
+    --page: 1200px;
+    --width: min(160px, (100vw - 15px - var(--page)) / 2 - 24px);
     position: fixed;
-    right: 16px;
-    bottom: 16px;
-    width: 160px;
+    right: 12px;
+    bottom: 12px;
+    width: var(--width);
     height: auto;
     z-index: 100;
     border-radius: var(--radius);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     pointer-events: none;
 }
-/* The other corner: next to the cat it would cover the Submit button. */
-.lock-in-intel-stare { right: auto; left: 16px; }
-/* Above those two. */
-.lock-in-go-shower { right: auto; left: 16px; bottom: 118px; }
-.lock-in-idiot-cat { bottom: 156px; }
-/* Without room next to the page they are small, to cover little of it: side by side on the
-   left, and in a narrow column on the right, next to the Submit button. The same twice, as
-   the queue and the problem pages are wider. */
-@media (max-width: 1599px) {
-    .lock-in-gif { right: 10px; bottom: 10px; width: 100px; }
-    .lock-in-intel-stare, .lock-in-go-shower { right: auto; left: 10px; width: auto; height: 80px; }
-    .lock-in-go-shower { left: 160px; }
-    .lock-in-idiot-cat { bottom: 98px; }
+main.wide ~ .lock-in-gif { --page: 1360px; }
+main.wide:has(.problem-page) ~ .lock-in-gif { --page: 1480px; }
+/* Two in each corner, one above the other: 90/160 and 128/160 are the shapes of the lower ones. */
+.lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
+.lock-in-intel-stare, .lock-in-go-shower { right: auto; left: 12px; }
+.lock-in-go-shower { bottom: calc(24px + var(--width) * 90 / 160); }
+/* Without that room they cover some of the page: a narrow column next to the Submit button, and
+   side by side on the left, to leave more of the text. */
+@media (max-width: 1499px) {
+    .lock-in-gif { --width: 120px; }
+    .lock-in-intel-stare { width: 178px; }
+    .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
 }
-@media (max-width: 1849px) {
-    main.wide ~ .lock-in-gif { right: 10px; bottom: 10px; width: 100px; }
-    main.wide ~ :is(.lock-in-intel-stare, .lock-in-go-shower) { right: auto; left: 10px; width: auto; height: 80px; }
-    main.wide ~ .lock-in-go-shower { left: 160px; }
-    main.wide ~ .lock-in-idiot-cat { bottom: 98px; }
+@media (max-width: 1659px) {
+    main.wide ~ .lock-in-gif { --width: 120px; }
+    main.wide ~ .lock-in-intel-stare { width: 178px; }
+    main.wide ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
 }
+@media (max-width: 1779px) {
+    main.wide:has(.problem-page) ~ .lock-in-gif { --width: 120px; }
+    main.wide:has(.problem-page) ~ .lock-in-intel-stare { width: 178px; }
+    main.wide:has(.problem-page) ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
+}
+@media (max-width: 1399px) { main.wide:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
 /* They would cover the text on a phone. */
 @media (max-width: 700px) { .lock-in-gif { display: none; } }
 
