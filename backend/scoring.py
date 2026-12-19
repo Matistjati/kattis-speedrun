@@ -106,7 +106,9 @@ def _shared_points(submission):
 
 
 def _own_points(submission):
-    """The rule up to June 2026."""
+    """The rule up to June 2026. In January 2026 breakpoints counted, like now."""
+    if submission.breakpoints:
+        return submission.points
     return (submission.score or 0) / 100 * submission.problem_difficulty
 
 

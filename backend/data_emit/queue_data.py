@@ -32,8 +32,8 @@ def row_result(submission):
     if submission.score == 0:
         return 'failure'
     # The score says little by itself: maxclique is scored out of 5, others out of 1.
-    # Old speedruns didn't store what it takes to get everything.
-    if submission.is_full_solve if submission.speedrun.shared_points else submission.score >= 100:
+    # Most old speedruns didn't store what it takes to get everything.
+    if submission.is_full_solve if submission.speedrun.shared_points or submission.breakpoints else submission.score >= 100:
         return 'success'
     return 'partial'
 
