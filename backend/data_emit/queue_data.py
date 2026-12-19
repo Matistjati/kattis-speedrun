@@ -1,6 +1,7 @@
 from backend.models import User, Submission, current_speedrun
 from backend.extensions import socketio
 from backend.scoring import Standings, epoch_ms
+from collections import Counter
 from datetime import datetime, timezone
 from sqlalchemy import func
 from sqlalchemy.orm import defer
@@ -96,6 +97,7 @@ def get_queue_emission_data(earlier=False):
     standings = Standings(speedrun)
     data["user_scores"] = standings.scores
     data["team_total"] = standings.total
+    data["user_solves"] = Counter(s.user.username for s in standings.best.values() if s.is_full_solve)
     data["chart"] = standings.chart(speedrun.ends_at if speedrun.has_ended else None, earlier)
 
     return data

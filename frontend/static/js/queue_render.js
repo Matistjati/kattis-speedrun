@@ -114,7 +114,8 @@ function renderQueue(data) {
 
     data["user_scores"].forEach(([user_name,score]) => {
         const entry = document.createElement('li');
-        entry.innerHTML = `<span class="lb-name">${escapeHtml(user_name)}</span><span class="lb-score">${Number(score).toFixed(1)}</span>`;
+        entry.innerHTML = `<a class="lb-name" href="/submissions?user=${encodeURIComponent(user_name)}">${escapeHtml(user_name)}</a>`
+            + `<small class="muted">${data["user_solves"]?.[user_name] ?? 0} solved</small><span class="lb-score">${Number(score).toFixed(1)}</span>`;
         leaderboard.appendChild(entry);
     });
 
