@@ -160,7 +160,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   login with a new username auto-creates the account.
 - Scoring follows Kattis (`Submission.points`): an accepted submission is worth the
   difficulty of the highest breakpoint its score reaches, or the plain difficulty when the
-  problem has none. Each problem counts once per speedrun, and all its points go to the last
+  problem has none. A full solve (AC rather than PAC, "already solved") is one that got all
+  those points, whatever its score is: maxclique is scored out of 5. Each problem counts once per speedrun, and all its points go to the last
   user whose submission raised the score (`Standings`). Speedruns with
   `shared_points = False` (June 2026) keep the old rule: `(score / 100) * difficulty` of
   every user's own best. `queue_render.js` renders each leaderboard score to one

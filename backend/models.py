@@ -108,6 +108,7 @@ class Submission(db.Model):
 
     @property
     def is_full_solve(self):
+        """Got all the points there are, whatever the score is."""
         return self.status == Status.ACCEPTED and self.points_left < 0.05
 
     def __repr__(self):

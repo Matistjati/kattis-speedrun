@@ -27,23 +27,43 @@ def get_difficulty(shortname: str):
         return None
     if len(numbers) == 1:
         return numbers[0], None
-    return max(numbers), get_breakpoints(shortname) or [[0, min(numbers)], [100, max(numbers)]]
+    return max(numbers), get_breakpoints(shortname, min(numbers), max(numbers))
 
 
-def get_breakpoints(shortname: str):
-    """``[[score, difficulty], ...]`` from the graph on the statistics page, or
-    None if it can't be read. Kattis leaves the graph out when there are only two
-    breakpoints."""
-    try:
-        response = requests.get(f"{BASE}/{shortname}/statistics", timeout=20)
-        response.raise_for_status()
-        graph = BeautifulSoup(response.text, 'html.parser').find(id='difficulty-line')
-        if graph is None:
-            return None
-        return sorted([b['breakpoint'], b['difficulty']] for b in json.loads(graph['data-breakpoints']))
-    except (requests.RequestException, ValueError, KeyError, TypeError) as e:
-        print(f"No breakpoints for {shortname}: {e!r}")
-        return None
+def get_breakpoints(shortname: str, lowest: float, highest: float):
+    """``[[score, difficulty], ...]`` from the graph on the statistics page.
+
+    Kattis leaves the graph out when there are only two breakpoints. The second one
+    is then taken to be the best score anyone got: not every problem is scored out
+    of 100."""
+    for attempt in range(2):
+        try:
+            response = requests.get(f"{BASE}/{shortname}/statistics", timeout=20)
+            response.raise_for_status()
+            page = BeautifulSoup(response.text, 'html.parser')
+            graph = page.find(id='difficulty-line')
+            if graph is not None:
+                return sorted([b['breakpoint'], b['difficulty']] for b in json.loads(graph['data-breakpoints']))
+            return [[0, lowest], [best_score(page) or 100, highest]]
+        except (requests.RequestException, ValueError, KeyError, TypeError) as e:
+            print(f"No breakpoints for {shortname}: {e!r}")
+    return [[0, lowest], [100, highest]]
+
+
+def best_score(statistics_page):
+    """The highest score in the lists of best submissions, or None."""
+    scores = []
+    for table in statistics_page.find_all('table'):
+        header = [cell.get_text(strip=True) for cell in table.find_all('th')]
+        if 'Score' not in header:
+            continue
+        for row in table.find_all('tr'):
+            cells = row.find_all('td')
+            if len(cells) == len(header):
+                score = re.match(r'\d+(\.\d+)?', cells[header.index('Score')].get_text(strip=True))
+                if score:
+                    scores.append(float(score.group()))
+    return max(scores, default=None)
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-from backend.models import Status, User, Submission, current_speedrun
+from backend.models import User, Submission, current_speedrun
 from backend.extensions import socketio
 from backend.scoring import Standings, epoch_ms
 from datetime import datetime, timezone
@@ -31,11 +31,9 @@ def row_result(submission):
         return None
     if submission.score == 0:
         return 'failure'
-    if submission.score >= 100:
-        return 'success'
-    # Some problems are scored out of something else, like 1. Without breakpoints
-    # any accepted submission gets everything. Old speedruns didn't store those.
-    if submission.speedrun.shared_points and not submission.breakpoints and submission.status == Status.ACCEPTED:
+    # The score says little by itself: maxclique is scored out of 5, others out of 1.
+    # Old speedruns didn't store what it takes to get everything.
+    if submission.is_full_solve if submission.speedrun.shared_points else submission.score >= 100:
         return 'success'
     return 'partial'
 
