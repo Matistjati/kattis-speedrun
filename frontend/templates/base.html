@@ -44,7 +44,7 @@
     <div id="verdicts" role="status" data-user="{{ current_user.username }}" data-url="{{ url_for('submissions.mine_json') }}"></div>
     <script type="module" src="{{ url_for('static', filename='js/verdicts.js') }}"></script>
     {% endif %}
-    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90), ('go-shower', 223)] %}
+    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90), ('go-shower', 224)] %}
     <video class="lock-in-gif lock-in-{{ name }}" src="{{ url_for('static', filename='img/' ~ name ~ '.webm') }}" width="160" height="{{ height }}" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
     {% endfor %}
 </body>
