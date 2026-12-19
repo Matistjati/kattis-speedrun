@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+  <!-- The woosh behind her: a puff of smoke and speed lines. -->
+  <path d="M19 60C14 64 7 62 7 56 1 55 0 47 5 44 3 37 10 33 15 36 19 32 26 35 25 41 31 43 31 51 26 53 26 57 23 60 19 60Z" fill="#fff"/>
+  <path d="M8 50c3-3 7-2 8 1M14 43c3-1 5 0 6 3" fill="none" stroke-width="2"/>
+  <path d="M4 14h18M2.500 26h18" fill="none" stroke="#8f95b2" stroke-width="5"/>
+  <!-- The gown -->
+  <path d="M24 62c0-10 7-14 17-14s20 4 20 14z" fill="#3a3838"/>
+  <path d="m35 49 6 8 6-8z" fill="#e8e8e8" stroke-width="2"/>
+  <!-- Ears and head -->
+  <path d="M20 26C17 15 18 7 21 3c7 0 13 4 16 9z" fill="#e8850c"/>
+  <path d="M62 26c2-11 1-19-2-23-7 0-12 4-15 9z" fill="#e8850c"/>
+  <path d="M22.500 19c-1-5-.5-9 .5-12 3 1 6 3 8 5zM59.500 19c1-5 .5-9-.5-12-3 1-5 3-7 5z" fill="#a65a00" stroke="none"/>
+  <ellipse cx="41" cy="31" rx="21.500" ry="20.500" fill="#e8850c"/>
+  <path d="M22.500 39c5-4 12-4 18.500-4s13.500 0 18.500 4c-3 8-10 11.500-18.500 11.500S25.500 47 22.500 39z" fill="#f4f4f4" stroke="none"/>
+  <path d="M36 12v5M41 11.500v7M46 12v5M20.500 29l4 1.500M21 35l3 .5M61.500 29l-4 1.500M61 35l-3 .5" fill="none"/>
+  <!-- Face -->
+  <g fill="#fff" stroke-width="1.600"><ellipse cx="32.500" cy="28.500" rx="5.600" ry="6.600"/><ellipse cx="49.500" cy="28.500" rx="5.600" ry="6.600"/></g>
+  <g fill="#141414" stroke="none"><ellipse cx="33.500" cy="29" rx="2.900" ry="3.800"/><ellipse cx="48.500" cy="29" rx="2.900" ry="3.800"/></g>
+  <path d="M38.500 37h5L41 40z" fill="#f08a8a" stroke-width="1.400"/>
+  <path d="M41 45c2-2 4-2 6-2" fill="none" stroke-width="2"/>
+</svg>
