@@ -12,7 +12,7 @@
 
     <div class="field">
         <label for="code">Code</label>
-        <textarea id="code" name="code" rows="{{ 12 if shortname else 18 }}" spellcheck="false" placeholder="Paste your code"></textarea>
+        <textarea id="code" name="code" spellcheck="false" placeholder="Paste your code"></textarea>
     </div>
 
     {# The real file input is invisible but still there for the keyboard. #}
@@ -32,3 +32,15 @@
     </div>
     <p class="submit-message" role="alert" hidden></p>
 </form>
+{# The editor, see editor.js. Same version there. #}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.css" integrity="sha384-EAMaqTIrSR3wOlf2EQj7Kkx5ZCHPjHmlYJsFof5IB8dzXMASyR8eIwXgp+IGz/rs" crossorigin="anonymous">
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/lib/codemirror.min.js" integrity="sha384-t/C99Ss9npjVCqOGZhNjaRnafXAhKyPyhSP+cSSP0CWoFTfMXG4+impqZ6WfgO0a" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/matchbrackets.min.js" integrity="sha384-c2/cRkbFRtiSARCZBcAuEPadlD3ZqkEFyGrzjOjKiYF0uoEI9uSbLrqAAse2i+Ln" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/edit/closebrackets.min.js" integrity="sha384-hbY0EK65Pmo/8mDT/mmcptK7hxuZd34g+sfQo2rS91m1KkR7nBH3s1AuCXXAr+QO" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/comment/comment.min.js" integrity="sha384-5IR2VP/iLBTO5a9Eam7P5b8bvTwTejyUgOh5r83chiZT3SsWgUpHs68otSkm+1Nd" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/mode/simple.min.js" integrity="sha384-MesPXXu70Ii6cdGMtvSIrbXpJJ4CQblh4D3wz8urB99oe//IL2WkP7ddH8LqDUm7" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/addon/mode/loadmode.min.js" integrity="sha384-Nd4Fyt/jkduq5HMzeP6U9OT6VekUHjab6aQuTJYo4gxtUGFdLNcuc8m9JlMkaPqz" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/clike/clike.min.js" integrity="sha384-dENbVzvZp+2GvWXl9u09GIaKt6+rGIkvmK997v+zI4Pzwbz0XAouQqGdogfyk7Ey" crossorigin="anonymous" defer></script>
+<script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.18/mode/python/python.min.js" integrity="sha384-pDK1U71enibhvubouPV8yOSMzAYYng1sTCOoyNBupeCw6Kc1WhLTj1MOHELyfUQ9" crossorigin="anonymous" defer></script>
+<script src="{{ url_for('static', filename='js/editor.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/submit.js') }}" defer></script>

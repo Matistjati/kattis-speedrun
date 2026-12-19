@@ -28,12 +28,42 @@ function inferFromFiles(files) {
         const lang = EXT_LANGUAGE[extOf(f.name)];
         if (lang) {
             languageSelect.value = lang;
+            editor?.updateLanguage();
             break;
         }
     }
 }
 
 const codeInput = document.getElementById('code');
+const editor = createEditor(codeInput, languageSelect);
+
+// What was written is kept in the browser, per problem, until it is emptied.
+const draftKey = `draft:${shortnameInput.type === 'hidden' ? shortnameInput.value : ''}`;
+function saveDraft() {
+    editor?.save();
+    try {
+        if (codeInput.value.trim()) localStorage.setItem(draftKey, JSON.stringify({code: codeInput.value, language: languageSelect.value}));
+        else localStorage.removeItem(draftKey);
+    } catch { /* full or not allowed */ }
+}
+function loadDraft() {
+    if (codeInput.value) return;   // kept by the browser
+    try {
+        const draft = JSON.parse(localStorage.getItem(draftKey));
+        if (!draft) return;
+        languageSelect.value = draft.language;
+        if (!languageSelect.value) languageSelect.selectedIndex = 0;
+        codeInput.value = draft.code;
+        editor?.setValue(draft.code);
+        editor?.clearHistory();
+        editor?.updateLanguage();
+    } catch { /* not allowed */ }
+}
+loadDraft();
+if (editor) editor.on('change', saveDraft);
+else codeInput.addEventListener('input', saveDraft);
+languageSelect.addEventListener('change', saveDraft);
+
 const clearButton = document.getElementById('clear-files');
 const emptyText = fileList.innerHTML;
 
@@ -45,6 +75,7 @@ function handleFiles(files) {
     clearButton.hidden = !any;
     // Files win over pasted code, so don't let it look like both are sent.
     codeInput.disabled = any;
+    editor?.enable(!any);
     inferFromFiles(files);
 }
 
@@ -94,6 +125,7 @@ form.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (submitButton.disabled) return;
     submitButton.disabled = true;
+    editor?.save();
     say(null, false);
     try {
         const response = await fetch(form.action, {
@@ -110,6 +142,8 @@ form.addEventListener('submit', async (event) => {
         }
         say(notice, false);
         openResult(url);
+        // Next time /submit is likely for another problem.
+        if (shortnameInput.type !== 'hidden') localStorage.removeItem(draftKey);
         // The code stays, to fix and send again. Files don't: the browser can't send
         // one again after it was changed on disk.
         fileInput.value = '';

@@ -315,8 +315,6 @@ textarea {
     font-family: "Ubuntu Mono", ui-monospace, monospace;
 }
 
-.submission-form { max-width: 760px; }
-
 /* ── Login form ─────────────────────────────────────── */
 form[action="/login"] {
     display: flex;
@@ -353,7 +351,12 @@ form[action="/login"] .form-control { flex: 1; }
 /* ── Submit form ────────────────────────────────────── */
 .submission-form { display: grid; gap: 12px; }
 .submission-form .field { display: grid; gap: 4px; }
-.submission-form textarea { width: 100%; resize: vertical; font-size: 14px; line-height: 1.45; tab-size: 4; }
+.submission-form .field { min-width: 0; }
+.submission-form textarea, .submission-form .CodeMirror { width: 100%; height: clamp(300px, 52vh, 620px); resize: vertical; font-size: 16px; line-height: 1.45; tab-size: 4; }
+.submission-form .CodeMirror { border: 1px solid #cacaca; border-radius: 6px; font-family: "Ubuntu Mono", ui-monospace, monospace; color: var(--text); }
+.submission-form .CodeMirror-focused { border-color: var(--kattis-green); box-shadow: 0 0 0 3px rgba(57, 161, 55, 0.15); }
+.submission-form .CodeMirror.disabled { opacity: 0.5; }
+.submission-form .CodeMirror-gutters { background: #f7f7fa; border-right-color: var(--border); }
 .submission-form textarea:disabled { background: #f3f3f9; color: var(--muted); }
 .submission-form #shortname { max-width: 280px; }
 .submission-form #clear-files { justify-self: start; margin-top: -8px; }
@@ -573,7 +576,8 @@ button.plain:hover { background: #ececf2; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 main.wide { max-width: 1360px; }
-.problem-page { display: grid; grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto 1fr; column-gap: 40px; }
+main.wide:has(.problem-page) { max-width: 1480px; }
+.problem-page { display: grid; grid-template-columns: minmax(0, 1fr) clamp(380px, 36vw, 520px); grid-template-rows: auto 1fr; column-gap: 40px; }
 .problem-head { grid-column: 1; max-width: 860px; margin: 0 0 20px; text-align: center; }
 .problem-head h1 { margin: 0 0 8px; }
 .problem-head p { margin: 0; color: var(--muted); }
