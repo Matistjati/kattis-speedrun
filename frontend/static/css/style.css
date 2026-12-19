@@ -699,10 +699,11 @@ button.plain:hover { background: #ececf2; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     pointer-events: none;
 }
-/* A stack in each corner. In the calculations are the shapes of those below: 128, 153 and 160
-   high on the right, 90, 224 and 287 on the left, when 160 wide. */
+/* A stack in each corner. In the calculations are the shapes of those below: 128, 153, 160 and
+   112 high on the right, 90, 224 and 287 on the left, when 160 wide. */
 .lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
 .lock-in-lock-in-turtle { bottom: calc(36px + var(--width) * 281 / 160); }
+.lock-in-duck-fan { bottom: calc(48px + var(--width) * 441 / 160); }
 .lock-in-intel-stare, .lock-in-go-shower, .lock-in-greedy-kitten { right: auto; left: 12px; }
 .lock-in-go-shower { bottom: calc(24px + var(--width) * 90 / 160); }
 .lock-in-greedy-kitten { bottom: calc(36px + var(--width) * 314 / 160); }
@@ -714,6 +715,7 @@ button.plain:hover { background: #ececf2; }
     .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
     .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
     .lock-in-greedy-kitten { left: 385px; bottom: 12px; width: 56px; }
+    .lock-in-duck-fan { right: auto; left: 449px; bottom: 12px; width: 100px; }
 }
 @media (max-width: 1504px) {
     main.queue-page ~ .lock-in-gif { --width: 120px; }
@@ -721,6 +723,7 @@ button.plain:hover { background: #ececf2; }
     main.queue-page ~ .lock-in-go-shower { left: 198px; bottom: 12px; width: 71px; }
     main.queue-page ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
     main.queue-page ~ .lock-in-greedy-kitten { left: 385px; bottom: 12px; width: 56px; }
+    main.queue-page ~ .lock-in-duck-fan { right: auto; left: 449px; bottom: 12px; width: 100px; }
 }
 @media (max-width: 1399px) { main:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
 /* They would cover the text on a phone. */
