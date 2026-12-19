@@ -628,7 +628,7 @@ main.wide:has(.problem-page) { max-width: 1480px; }
 /* ── Controls above the problem list ────────────────── */
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 
-/* ── "Lock in" cats (fixed at the bottom right of every page). Muted videos, a
+/* ── "Lock in" cats and others (fixed at the bottom of every page). Muted videos, a
    tenth of the size of a gif ── */
 .lock-in-gif {
     position: fixed;
@@ -641,7 +641,9 @@ main.wide:has(.problem-page) { max-width: 1480px; }
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     pointer-events: none;
 }
-/* It would cover the text on a phone. */
+/* The other corner: next to the cat it would cover the Submit button. */
+.lock-in-intel-stare { right: auto; left: 16px; }
+/* They would cover the text on a phone. */
 @media (max-width: 700px) { .lock-in-gif { display: none; } }
 
 /* ── Flash messages ─────────────────────────────────── */
