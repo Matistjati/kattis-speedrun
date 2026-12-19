@@ -62,6 +62,7 @@ function row(p) {
         const result = element('a', s.state === 'solved' ? 'Solved' : `${s.points.toFixed(1)} of ${s.of.toFixed(1)} points`, 'result-link');
         result.href = `/submission/${s.id}`;
         state.append(result, ` by ${s.user}`);
+        state.title = state.textContent;
     } else {
         state.append(s ? (s.state === 'queued' ? 'In the queue' : 'Tried') : element('span', '–', 'muted'));
     }
@@ -69,6 +70,7 @@ function row(p) {
     const solution = element('td', undefined, 'col-num');
     if (p.bytes === null) solution.append('–');
     else solution.append(`${p.bytes} bytes `, element('span', p.language, 'muted'));
+    solution.title = solution.textContent;
 
     tr.append(name, difficulty, state, element('td', `${p.length} chars`, 'col-num'), solution,
         element('td', p.ratio === null ? '–' : p.ratio.toFixed(3), 'col-num'));

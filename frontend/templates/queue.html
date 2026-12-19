@@ -2,6 +2,8 @@
 
 {% block title %}{{ speedrun.name }}{% endblock %}
 
+{% block main_class %}wide{% endblock %}
+
 {% block content %}
 <script src="{{ url_for('static', filename='js/chart.js') }}"></script>
 <script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
@@ -16,7 +18,7 @@
     <div class="queue-row">
     <section class="queue-section">
         <h2>Waiting submissions</h2>
-        <table class="submission-table">
+        <table class="submission-table fixed-table queue-table">
             <thead>
                 <tr>
                     <th class="col-num">Difficulty</th>
@@ -34,7 +36,7 @@
 
     <section class="queue-section">
         <h2>Recent judged submissions</h2>
-        <table class="submission-table">
+        <table class="submission-table fixed-table queue-table">
             <thead>
                 <tr>
                     <th class="col-num">Difficulty</th>

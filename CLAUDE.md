@@ -93,6 +93,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   - `submission_queue.py` — `/queue` page.
   - `history.py` — `/history` (past speedruns) and `/history/<id>` (final leaderboard and
     all submissions).
+  - `submissions.py` — `/submissions`: every submission of the live speedrun, filtered in the
+    browser (`submissions.js`); updates only fetch from the oldest unjudged one on.
   - `settings.py` — `/settings`: the user's default language. Its context processor gives
     every submit form the languages (`SUFFIX_MAP`).
   - `problems.py` — `/problems` (search all of Kattis' problems, with what the team solved

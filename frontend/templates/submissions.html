@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+
+{% block title %}Submissions{% endblock %}
+
+{% block content %}
+<script src="{{ url_for('static', filename='js/queue_render.js') }}"></script>
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<h1>Submissions</h1>
+<form id="submission-filter" class="problem-filter" data-list="{{ url_for('submissions.list_json') }}">
+    <div class="controls">
+        <div class="toggle" role="radiogroup" aria-label="Result">
+            {% for key, label in [('', 'All'), ('success', 'Accepted'), ('partial', 'Partial'), ('failure', 'Failed'), ('waiting', 'Waiting')] %}
+            <label><input type="radio" name="result" value="{{ key }}" {% if not key %}checked{% endif %}><span>{{ label }} <small data-count="{{ key }}"></small></span></label>
+            {% endfor %}
+        </div>
+        {% if current_user.is_authenticated %}
+        <div class="toggle"><label><input type="checkbox" name="mine" value="{{ current_user.username }}"><span>Only mine</span></label></div>
+        {% endif %}
+    </div>
+    <div class="controls">
+        <input type="search" name="q" placeholder="Problem" aria-label="Problem" autocomplete="off">
+        <select name="user" aria-label="User"><option value="">Everyone</option></select>
+        <select name="language" aria-label="Language"><option value="">Any language</option></select>
+        <button type="reset" class="plain">Clear</button>
+    </div>
+</form>
+<p class="muted" id="submission-count" aria-live="polite"></p>
+<div class="table-scroll">
+<table class="submission-table fixed-table" id="submission-table">
+    <thead>
+        <tr>
+            <th class="col-num">Difficulty</th>
+            <th>Problem</th>
+            <th>User</th>
+            <th>Submitted</th>
+            <th>Verdict</th>
+            <th class="col-num">Score</th>
+            <th class="col-num">CPU</th>
+            <th>Language</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+</div>
+<div id="more"></div>
+<script type="application/json" id="submission-rows">{{ rows|tojson }}</script>
+<script type="module" src="{{ url_for('static', filename='js/submissions.js') }}"></script>
+{% endblock %}

@@ -26,6 +26,9 @@
     box-sizing: border-box;
 }
 
+/* Keeps the page in place when a scrollbar comes or goes. */
+html { scrollbar-gutter: stable; }
+
 html, body {
     max-width: 100%;
     overflow-x: hidden;
@@ -129,6 +132,9 @@ main {
     overflow-x: auto;
 }
 
+/* Side by side only when both tables fit. */
+.queue-row .queue-section:has(.queue-table) { flex-basis: min(580px, 100%); }
+
 /* Leaderboard is a narrow list — keep it from stretching across the panel. */
 .leaderboard-section #leaderboard {
     max-width: 480px;
@@ -206,6 +212,33 @@ table th {
 table tbody tr:nth-child(even) { background-color: #fafafb; }
 table tbody tr:hover { background-color: #fff7e0; }
 table tbody tr:last-child td { border-bottom: none; }
+
+/* Tables whose rows change while you look: widths that don't depend on the rows.
+   The column without a width gets the rest. */
+.fixed-table { table-layout: fixed; }
+.fixed-table td:not(.col-wrap) { overflow: hidden; text-overflow: ellipsis; }
+#problem-table { min-width: 820px; }
+#problem-table th:nth-child(2) { width: 100px; }
+#problem-table th:nth-child(3) { width: 220px; }
+#problem-table th:nth-child(4) { width: 110px; }
+#problem-table th:nth-child(5) { width: 190px; }
+#problem-table th:nth-child(6) { width: 140px; }
+.queue-table { min-width: 480px; }
+.queue-table:has(th:nth-child(7)) { min-width: 580px; }
+.queue-table th:nth-child(1) { width: 84px; }
+.queue-table th:nth-child(3) { width: 24%; }
+.queue-table th:nth-child(4) { width: 84px; }
+.queue-table th:nth-child(5) { width: 74px; }
+.queue-table th:nth-child(6) { width: 54px; }
+.queue-table th:nth-child(7) { width: 54px; }
+
+#submission-table { min-width: 800px; }
+#submission-table th:nth-child(1) { width: 84px; }
+#submission-table th:nth-child(3) { width: 20%; }
+#submission-table th:nth-child(4) { width: 120px; }
+#submission-table th:nth-child(5) { width: 80px; }
+#submission-table th:nth-child(6), #submission-table th:nth-child(7) { width: 60px; }
+#submission-table th:nth-child(8) { width: 130px; }
 
 /* Difficulty badges (Kattis bands: <2.8 easy, <5.5 medium, else hard) */
 .diff-badge {

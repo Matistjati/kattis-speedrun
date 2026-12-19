@@ -54,7 +54,7 @@
                     <td>{{ s.time }}</td>
                     <td {% if s.message %}title="{{ s.message }}"{% endif %}><a href="{{ url_for('submission_result.show', submission_id=s.id) }}" class="result-link">{{ s.verdict }}</a></td>
                     <td class="col-num">{{ s.score if s.score is not none else '–' }}</td>
-                    <td class="col-num">{{ s.run_time if s.run_time is not none else '–' }}</td>
+                    <td class="col-num">{{ s.run_time if s.run_time is not none and s.run_time >= 0 else '–' }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

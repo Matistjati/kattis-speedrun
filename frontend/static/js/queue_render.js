@@ -13,6 +13,7 @@ const VERDICT_ABBR = {
     'Compile Error': 'CE',
     'Judge Error': 'JE',
     'Illegal Function': 'IF',
+    'Already Solved': 'Skipped',
 };
 
 // Usernames and error messages are whatever people typed: never put them in
@@ -34,6 +35,9 @@ const problemCell = (shortname) =>
 // result, see submission_result.js.
 const verdictCell = (verdict, id, message) =>
     `<td title="${escapeHtml(message || verdict)}"><a href="/submission/${id}" class="result-link">${VERDICT_ABBR[verdict] ?? verdict}</a></td>`;
+
+// -1 is for "unknown".
+const cpuCell = (time) => `<td class="col-num">${time === null || time < 0 ? '–' : time}</td>`;
 
 // "2 d 03:04:05", "03:04:05"
 function formatDuration(ms) {
@@ -97,7 +101,7 @@ function renderQueue(data) {
             <td>${element.submitted_at}</td>
             ${verdictCell(element.verdict, element.id, element.message)}
             <td class="col-num">${element.score ?? '–'}</td>
-            <td class="col-num">${element.run_time ?? '–'}</td>
+            ${cpuCell(element.run_time)}
         `;
         if (element.result) submission.className = `verdict-${element.result}`;
 

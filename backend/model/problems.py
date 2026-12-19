@@ -12,7 +12,7 @@ from sqlalchemy.orm import joinedload
 
 from backend.data_emit.queue_data import HEAVY, _local_time, row_result, verdict_name
 from backend.model.shortest_unsolved import _CSV_PATH, _SOLUTIONS_PATH
-from backend.models import Status, Submission, current_speedrun
+from backend.models import Status, Submission, count_ahead, current_speedrun
 from backend.scoring import Standings
 from backend.scraping import statements
 
@@ -109,6 +109,7 @@ def show_problem(shortname):
             'message': s.message,
             'result': row_result(s),
             'score': s.score,
+            'place': count_ahead(s) + 1 if s.status == Status.WAITING else None,
         }
         for s in Submission.query
         .filter(Submission.speedrun_id == speedrun.id, Submission.problem_shortname == shortname)

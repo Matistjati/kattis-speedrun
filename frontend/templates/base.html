@@ -12,8 +12,8 @@
 </head>
 <body>
     <nav class="navbar">
-        {% for blueprint, label in [('submission_queue', 'Queue'), ('problems', 'Problems'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
-        <a href="{{ url_for(blueprint + '.show') }}" {% if request.blueprint == blueprint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+        {% for blueprint, label in [('submission_queue', 'Queue'), ('problems', 'Problems'), ('submissions', 'Submissions'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
+        <a href="{{ url_for(blueprint + '.show') }}" {% if request.blueprint == blueprint or (blueprint == 'submissions' and request.blueprint == 'submission_result') %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% if current_user.is_authenticated %}
         <a href="{{ url_for('settings.show') }}" {% if request.blueprint == 'settings' %}class="active" aria-current="page"{% endif %}>Settings</a>
