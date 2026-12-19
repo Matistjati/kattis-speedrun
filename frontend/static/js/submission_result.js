@@ -44,6 +44,35 @@ document.addEventListener('click', (event) => {
     openResult(link.getAttribute('href'));
 });
 
+// "Send to Kattis anyway" in the dialog goes on in the dialog, with the new submission.
+document.addEventListener('submit', async (event) => {
+    const form = event.target.closest('.result-dialog .send-anyway');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('button');
+    if (button.disabled) return;
+    button.disabled = true;
+    const from = resultUrl;
+    let error;
+    try {
+        const response = await fetch(form.action, {method: 'POST', headers: {Accept: 'application/json'}});
+        if (response.redirected) error = 'You are logged out. Log in in another tab, then try again.';
+        else {
+            const reply = await response.json();
+            error = reply.error;
+            // Unless it was closed, or another one opened, in the meantime.
+            if (!error && resultUrl === from) openResult(reply.url);
+        }
+    } catch {
+        error = 'Something went wrong. Check the queue to see if it was sent.';
+    }
+    if (!error) return;
+    button.disabled = false;
+    const message = form.querySelector('.submit-message') ?? form.appendChild(Object.assign(document.createElement('p'), {className: 'submit-message refused'}));
+    message.setAttribute('role', 'alert');
+    message.textContent = error;
+});
+
 document.addEventListener('click', async (event) => {
     const button = event.target.closest('.copy-code');
     if (!button) return;

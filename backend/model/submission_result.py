@@ -62,16 +62,18 @@ def show(submission_id):
 @submission_result.route('/submission/<int:submission_id>/send', methods=['POST'])
 @login_required
 def send_anyway(submission_id):
-    """Queues a copy of a submission that our own test stopped, to go to Kattis untested."""
+    """Queues a copy of a submission that our own test stopped, to go to Kattis untested.
+    Answers the dialog (submission_result.js) with JSON, a plain form with a redirect."""
+    dialog = request.accept_mimetypes.best == 'application/json'
     old = db.session.get(Submission, submission_id)
     if old is None or not old.details or not json.loads(old.details).get('stopped_here'):
         abort(404)
     speedrun = current_speedrun()
     solve = get_full_solve(speedrun.id, old.problem_shortname)
     if old.speedrun_id != speedrun.id or speedrun.has_ended:
-        flash('This speedrun has ended.', 'error')
+        error = 'This speedrun has ended.'
     elif solve:
-        flash(f'{old.problem_shortname} is already solved by {solve.user.username}.', 'error')
+        error = f'{old.problem_shortname} is already solved by {solve.user.username}.'
     else:
         new = Submission(
             details=json.dumps({'skip_check': True}),
@@ -80,5 +82,9 @@ def send_anyway(submission_id):
         db.session.add(new)
         db.session.commit()
         emit_update_queue()
-        return redirect(url_for('submission_result.show', submission_id=new.id))
+        url = url_for('submission_result.show', submission_id=new.id)
+        return {'url': url} if dialog else redirect(url)
+    if dialog:
+        return {'error': error}, 400
+    flash(error, 'error')
     return redirect(url_for('submission_result.show', submission_id=old.id))
