@@ -87,6 +87,8 @@ class Submission(db.Model):
     # judgement_details()
     details = db.Column(db.Text)
     judged = db.Column(db.Boolean, default=False, nullable=False)
+    # None for those from before December 19, 2026, 16:00
+    judged_at = db.Column(db.DateTime)
 
     user = db.relationship('User', backref='submissions')
     speedrun = db.relationship('SpeedRun', backref='submissions')
@@ -116,6 +118,12 @@ class Submission(db.Model):
 
     def __repr__(self):
         return f'<Submission {self.id} by {self.user_id} for {self.problem_shortname}>'
+
+
+@db.event.listens_for(Submission, 'before_update')
+def _set_judged_at(mapper, connection, submission):
+    if db.inspect(submission).attrs.judged.history.has_changes():
+        submission.judged_at = datetime.utcnow() if submission.judged else None
 
 
 def current_speedrun():

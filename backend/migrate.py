@@ -58,6 +58,11 @@ def _drop_pins(conn):
     return "Dropped PINs."
 
 
+def _add_judged_at(conn):
+    conn.execute("ALTER TABLE submission ADD COLUMN judged_at DATETIME")
+    return "Added when submissions were judged."
+
+
 def upgrade_db(path):
     """Bring a database up to the current schema, in one transaction and after
     backing it up. Does nothing if it already is. Returns a message."""
@@ -72,7 +77,7 @@ def upgrade_db(path):
         has_start = 'starts_at' in _columns(conn, 'speedrun')
         has_settings = 'default_language' in _columns(conn, 'user')
         has_pins = 'pin_hash' in _columns(conn, 'user')
-        if not single_run and {'breakpoints', 'details'} <= columns and has_times and has_start \
+        if not single_run and {'breakpoints', 'details', 'judged_at'} <= columns and has_times and has_start \
                 and has_settings and not has_pins:
             return "Database is already up to date."
 
@@ -94,6 +99,8 @@ def upgrade_db(path):
                 done.append(_add_start(conn))
             if 'details' not in columns:
                 done.append(_add_details(conn))
+            if 'judged_at' not in columns:
+                done.append(_add_judged_at(conn))
             if not has_settings:
                 done.append(_add_settings(conn))
             if has_pins:

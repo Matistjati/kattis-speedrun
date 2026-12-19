@@ -2,6 +2,7 @@ from backend.models import User, Submission, current_speedrun
 from backend.extensions import socketio
 from backend.scoring import Standings, epoch_ms
 from datetime import datetime, timezone
+from sqlalchemy import func
 from sqlalchemy.orm import defer
 import threading
 from zoneinfo import ZoneInfo
@@ -65,7 +66,8 @@ def get_queue_emission_data(earlier=False):
         }
         data["pending"].append(sub)
 
-    judged_submissions = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==True).options(*HEAVY).order_by(Submission.time.desc()).limit(10).all()
+    judged_submissions = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==True).options(*HEAVY).order_by(
+        func.coalesce(Submission.judged_at, Submission.time).desc(), Submission.id.desc()).limit(10).all()
     for submission in judged_submissions:
         sub = {
             "problem_shortname": submission.problem_shortname,
