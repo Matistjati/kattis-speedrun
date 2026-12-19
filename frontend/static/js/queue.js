@@ -18,10 +18,16 @@ const difficultyCell = (d) => {
     return `<td class="col-num"><span class="diff-badge diff-${tier}">${Number(d).toFixed(1)}</span></td>`;
 };
 
-// Short verdict code, with the full name on hover.
-const verdictCell = (verdict) => VERDICT_ABBR[verdict]
-    ? `<td title="${verdict}">${VERDICT_ABBR[verdict]}</td>`
-    : `<td>${verdict}</td>`;
+const problemCell = (shortname) =>
+    `<td class="col-wrap"><a href="https://open.kattis.com/problems/${encodeURIComponent(shortname)}" target="_blank" rel="noopener">${shortname}</a></td>`;
+
+// Short verdict code, with the full name on hover. Links to the submission on
+// Kattis once there is one.
+const verdictCell = (verdict, url) => {
+    const text = VERDICT_ABBR[verdict] ?? verdict;
+    const content = url ? `<a href="${url}" target="_blank" rel="noopener">${text}</a>` : text;
+    return `<td title="${verdict}">${content}</td>`;
+};
 
 const socket = connectSocket([
         ['queue_data', (data) => {
@@ -34,7 +40,7 @@ const socket = connectSocket([
                 const submission = document.createElement('tr');
                 submission.innerHTML = `
                     ${difficultyCell(element.problem_difficulty)}
-                    <td class="col-wrap">${element.problem_shortname}</td>
+                    ${problemCell(element.problem_shortname)}
                     <td>${element.user_name}</td>
                     <td>${element.submitted_at}</td>
                     ${verdictCell(element.status)}
@@ -44,15 +50,12 @@ const socket = connectSocket([
 
             data["judged"].forEach(element => {
                 const submission = document.createElement('tr');
-                const problem_cell = element.kattis_url
-                    ? `<a href="${element.kattis_url}" target="_blank" rel="noopener">${element.problem_shortname}</a>`
-                    : element.problem_shortname;
                 submission.innerHTML = `
                     ${difficultyCell(element.problem_difficulty)}
-                    <td class="col-wrap">${problem_cell}</td>
+                    ${problemCell(element.problem_shortname)}
                     <td>${element.user_name}</td>
                     <td>${element.submitted_at}</td>
-                    ${verdictCell(element.verdict)}
+                    ${verdictCell(element.verdict, element.kattis_url)}
                     <td class="col-num">${element.score}</td>
                     <td class="col-num">${element.run_time}</td>
                 `;

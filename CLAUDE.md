@@ -34,10 +34,10 @@ python3.12 backend/app.py         # serves on 0.0.0.0:5000 (debug reloader on)
   `WERKZEUG_RUN_MAIN`), so it runs under the reloader child — look for
   `[main] Starting queue runner` in the log.
 
-## Deployment (dev.progolymp.se)
+## Deployment (speedrun.progolymp.se)
 
 Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`) at
-`~/dev/kattis-speedrun`, served at **https://dev.progolymp.se**.
+`~/dev/kattis-speedrun`, served at **https://speedrun.progolymp.se**.
 
 - **Production entry point:** `serve.py` — starts the judging thread and runs
   `socketio.run(..., debug=False, allow_unsafe_werkzeug=True)` (the `__main__` reloader
@@ -45,7 +45,7 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   via `HOST`/`PORT`).
 - **systemd:** `/etc/systemd/system/kattis-speedrun.service` (runs as `webmaster`, the
   venv python, `Restart=on-failure`, enabled at boot).
-- **nginx:** `/etc/nginx/sites-available/kattis-speedrun.nginx` proxies to `:5000` with a
+- **nginx:** `/etc/nginx/sites-available/speedrun.nginx` proxies to `:5000` with a
   dedicated `/socket.io` location carrying the WebSocket upgrade headers. TLS via certbot
   (auto-renew); HTTP→HTTPS redirect. HTTPS is required because `SESSION_COOKIE_SECURE=True`.
 - **Kattis auth:** `.kattisrc` lives in the **project root** (the service's cwd) on the

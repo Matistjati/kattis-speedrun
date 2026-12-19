@@ -139,7 +139,9 @@ main {
 
 /* ── Tables ─────────────────────────────────────────── */
 table {
-    border-collapse: collapse;
+    /* Not `collapse`: collapsed borders ignore border-radius. */
+    border-collapse: separate;
+    border-spacing: 0;
     font-family: "Ubuntu", sans-serif;
     font-size: 14px;
     width: 100%;

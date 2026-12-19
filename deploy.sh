@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Git-based deploy for the po host (dev.progolymp.se).
+# Git-based deploy for the po host (speedrun.progolymp.se).
 #
 # From your laptop:
 #   ssh -A po 'cd ~/dev/kattis-speedrun && ./deploy.sh'
