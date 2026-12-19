@@ -6,5 +6,10 @@
 <h1>Submit</h1>
 {% include '_submit_form.html' %}
 
-<script type="module" src="{{ url_for('static', filename='js/submit.js') }}"></script>
+<script src="{{ url_for('static', filename='js/submission_result.js') }}"></script>
+<script src="{{ url_for('static', filename='js/submit.js') }}" defer></script>
+<script type="module">
+    import { connectSocket } from "{{ url_for('static', filename='js/socketio.js') }}";
+    connectSocket([['queue_data', refreshOpenResult], ['submission_progress', showProgress]]);
+</script>
 {% endblock %}

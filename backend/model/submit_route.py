@@ -21,19 +21,22 @@ login_manager.init_app(submit_bp)
 @login_required
 def show():
     if request.method == 'POST':
-        def back():
-            """To the page the form was on."""
+        # submit.js asks for JSON, to stay on the page.
+        wants_json = request.accept_mimetypes.best == 'application/json'
+
+        def refuse(message):
+            if wants_json:
+                return {'error': message}, 400
+            flash(message, 'error')
             problem = request.form.get('shortname', '')
             if request.form.get('from_problem') and re.fullmatch(r'[a-z0-9]+', problem):
                 return redirect(url_for('problems.show_problem', shortname=problem))
             return redirect(url_for('submit.show'))
 
         if not current_speedrun().has_started:
-            flash("This speedrun hasn't started yet.", 'error')
-            return back()
+            return refuse("This speedrun hasn't started yet.")
         if current_speedrun().has_ended:
-            flash('This speedrun has ended.', 'error')
-            return back()
+            return refuse('This speedrun has ended.')
 
         # One spelling per problem, as points are counted per shortname.
         shortname = request.form.get('shortname', '').strip().lower()
@@ -42,17 +45,14 @@ def show():
         uploaded = [f for f in request.files.getlist('files') if f and f.filename]
 
         if not shortname or not language:
-            flash('Shortname and language are required.', 'error')
-            return back()
+            return refuse('Shortname and language are required.')
 
         if not re.fullmatch(r'[a-z0-9]+', shortname):
-            flash('Invalid problem shortname.', 'error')
-            return back()
+            return refuse('Invalid problem shortname.')
 
         solve = get_full_solve(current_speedrun().id, shortname)
         if solve:
-            flash(f'{shortname} is already solved by {solve.user.username}.', 'error')
-            return back()
+            return refuse(f'{shortname} is already solved by {solve.user.username}.')
 
         # Prefer uploaded files (single or multi); fall back to the code textarea.
         if uploaded:
@@ -65,23 +65,19 @@ def show():
             ]
             names = [entry['name'] for entry in files_payload]
             if submit.guess_language_of_files(names) is None:
-                flash(f"Can't tell the language from: {', '.join(names)}", 'error')
-                return back()
+                return refuse(f"Can't tell the language from: {', '.join(names)}")
             language = submit.guess_language_of_files(names)
             source_code = json.dumps(files_payload)
         elif code:
             if language not in SUFFIX_MAP:
-                flash('Unknown language.', 'error')
-                return back()
+                return refuse('Unknown language.')
             source_code = code
         else:
-            flash('Provide code or upload at least one file.', 'error')
-            return back()
+            return refuse('Provide code or upload at least one file.')
 
         found = get_difficulty(shortname)
         if found is None:
-            flash('Invalid problem shortname.', 'error')
-            return back()
+            return refuse('Invalid problem shortname.')
         difficulty, breakpoints = found
 
         queued = Submission.query.filter_by(
@@ -102,12 +98,18 @@ def show():
         
         emit_update_queue()
 
+        notice = None
         if queued:
             if queued.user_id == current_user.id:
-                flash(f'You already had {shortname} in the queue. This one is skipped if that gets all the points.', 'info')
+                notice = f'You already had {shortname} in the queue. This one is skipped if that gets all the points.'
             else:
-                flash(f'{queued.user.username} also has {shortname} in the queue. '
-                      'Yours is skipped if theirs gets all the points.', 'info')
-        return redirect(url_for('submission_result.show', submission_id=submission.id))
+                notice = (f'{queued.user.username} also has {shortname} in the queue. '
+                          'Yours is skipped if theirs gets all the points.')
+        url = url_for('submission_result.show', submission_id=submission.id)
+        if wants_json:
+            return {'url': url, 'notice': notice}
+        if notice:
+            flash(notice, 'info')
+        return redirect(url)
 
     return render_template('submit.html')

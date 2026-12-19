@@ -1,5 +1,4 @@
-{# On /submit, and in a popup on every other page (base.html). With `shortname` set:
-   for that problem, on its own page. #}
+{# With `shortname` set: for that problem, on its own page. #}
 <form action="/submit" method="POST" enctype="multipart/form-data" class="submission-form">
     {% if shortname %}
     <input type="hidden" id="shortname" name="shortname" value="{{ shortname }}">
@@ -7,13 +6,13 @@
     {% else %}
     <div class="field">
         <label for="shortname">Problem</label>
-        <input type="text" id="shortname" name="shortname" maxlength="64" placeholder="Shortname, like hello" autocomplete="off" spellcheck="false" autofocus>
+        <input type="text" id="shortname" name="shortname" maxlength="64" placeholder="Shortname, like hello" autocomplete="off" spellcheck="false">
     </div>
     {% endif %}
 
     <div class="field">
         <label for="code">Code</label>
-        <textarea id="code" name="code" rows="16" spellcheck="false" placeholder="Paste your code" {% if shortname %}autofocus{% endif %}></textarea>
+        <textarea id="code" name="code" rows="{{ 12 if shortname else 18 }}" spellcheck="false" placeholder="Paste your code"></textarea>
     </div>
 
     {# The real file input is invisible but still there for the keyboard. #}
@@ -31,4 +30,5 @@
         </select>
         <button type="submit">Submit</button>
     </div>
+    <p class="submit-message" role="alert" hidden></p>
 </form>

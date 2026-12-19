@@ -1,5 +1,5 @@
-// The submit form: opens its popup, takes dropped files, and gets the shortname and
-// language from their names.
+// The submit form: drag & drop file upload, infers shortname/language from filenames,
+// and opens the submission in a dialog (submission_result.js) on top of the page.
 
 const EXT_LANGUAGE = {'.cc': 'C++', '.cxx': 'C++', '.cpp11': 'C++'};
 for (const option of document.querySelectorAll('#language option')) EXT_LANGUAGE[option.dataset.suffix] = option.value;
@@ -56,21 +56,6 @@ clearButton.addEventListener('click', () => {
 // The browser may have kept a choice from before a reload.
 handleFiles(fileInput.files);
 
-// Not there on /submit, where the form is on the page itself.
-const dialog = document.getElementById('submit-dialog');
-if (dialog) {
-    document.addEventListener('click', (event) => {
-        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        if (!event.target.closest('[data-open-submit]')) return;
-        event.preventDefault();
-        dialog.showModal();
-    });
-    dialog.querySelector('.dialog-close').addEventListener('click', () => dialog.close());
-    // Outside of it, that is on the backdrop. Not "click": that also comes when
-    // selecting code ends out there.
-    dialog.addEventListener('mousedown', (event) => { if (event.target === dialog) dialog.close(); });
-}
-
 // Files can be dropped anywhere on the page.
 const hasFiles = (event) => event.dataTransfer?.types.includes('Files');
 let depth = 0;
@@ -93,5 +78,45 @@ window.addEventListener('drop', (event) => {
     // Reflect dropped files into the form's file input so they are submitted.
     fileInput.files = event.dataTransfer.files;
     handleFiles(fileInput.files);
-    if (dialog && !dialog.open) dialog.showModal();
+});
+
+const form = document.querySelector('.submission-form');
+const submitButton = form.querySelector('[type="submit"]');
+const message = form.querySelector('.submit-message');
+
+function say(text, refused) {
+    message.textContent = text ?? '';
+    message.hidden = !text;
+    message.classList.toggle('refused', refused);
+}
+
+form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submitButton.disabled) return;
+    submitButton.disabled = true;
+    say(null, false);
+    try {
+        const response = await fetch(form.action, {
+            method: 'POST', body: new FormData(form), headers: {Accept: 'application/json'},
+        });
+        if (response.redirected) {
+            say('You are logged out. Log in in another tab, then submit again.', true);
+            return;
+        }
+        const {url, notice, error} = await response.json();
+        if (error) {
+            say(error, true);
+            return;
+        }
+        say(notice, false);
+        openResult(url);
+        // The code stays, to fix and send again. Files don't: the browser can't send
+        // one again after it was changed on disk.
+        fileInput.value = '';
+        handleFiles(fileInput.files);
+    } catch {
+        say("Something went wrong. Check the queue to see if it was sent, and choose files again if you changed them.", true);
+    } finally {
+        submitButton.disabled = false;
+    }
 });

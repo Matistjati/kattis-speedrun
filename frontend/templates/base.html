@@ -13,7 +13,7 @@
 <body>
     <nav class="navbar">
         {% for blueprint, label in [('submission_queue', 'Queue'), ('problems', 'Problems'), ('submissions', 'Submissions'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
-        <a href="{{ url_for(blueprint + '.show') }}" {% if blueprint == 'submit' %}data-open-submit{% endif %} {% if request.blueprint == blueprint or (blueprint == 'submissions' and request.blueprint == 'submission_result') %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+        <a href="{{ url_for(blueprint + '.show') }}" {% if request.blueprint == blueprint or (blueprint == 'submissions' and request.blueprint == 'submission_result') %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
         {% if current_user.is_authenticated %}
         <a href="{{ url_for('settings.show') }}" {% if request.blueprint == 'settings' %}class="active" aria-current="page"{% endif %}>Settings</a>
@@ -36,17 +36,6 @@
 
         {% block content %}{% endblock %}
     </main>
-    {% if current_user.is_authenticated and request.blueprint != 'submit' %}
-    {# What the Submit tab opens. /submit is the same form on a page of its own. #}
-    <dialog id="submit-dialog" class="popup" aria-labelledby="submit-title">
-        <button type="button" class="dialog-close" aria-label="Close">×</button>
-        <div class="dialog-body">
-            <h2 id="submit-title">Submit{% if shortname %} to {{ name }}{% endif %}</h2>
-            {% include '_submit_form.html' %}
-        </div>
-    </dialog>
-    <script type="module" src="{{ url_for('static', filename='js/submit.js') }}"></script>
-    {% endif %}
     <video class="lock-in-gif" src="{{ url_for('static', filename='img/cat-drilling.webm') }}" width="160" height="128" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
 </body>
 </html>

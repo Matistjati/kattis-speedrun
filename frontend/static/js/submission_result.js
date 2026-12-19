@@ -15,12 +15,13 @@ async function loadResult(url) {
 function openResult(url) {
     if (!resultDialog) {
         resultDialog = document.createElement('dialog');
-        resultDialog.className = 'popup';
+        resultDialog.className = 'result-dialog';
         resultDialog.setAttribute('aria-label', 'Submission result');
         resultDialog.innerHTML = '<button type="button" class="dialog-close" aria-label="Close">×</button><div class="dialog-body"></div>';
         resultDialog.addEventListener('click', (event) => {
             // The dialog itself is only hit outside of its contents: on the backdrop.
-            if (event.target === resultDialog || event.target.closest('.dialog-close')) resultDialog.close();
+            // Not by the second click of a double click, the first of which opened it.
+            if ((event.target === resultDialog && event.detail < 2) || event.target.closest('.dialog-close')) resultDialog.close();
         });
         resultDialog.addEventListener('close', () => { if (!resultDialog.open) resultUrl = null; });
         document.body.appendChild(resultDialog);
