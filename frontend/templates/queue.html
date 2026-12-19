@@ -13,6 +13,7 @@
     <div class="tile"><span class="tile-label">Team total</span><span class="tile-value" id="team-total"></span></div>
     <div class="tile" id="time-tile" hidden><span class="tile-label" id="time-label"></span><span class="tile-value" id="time-value"></span></div>
     <div class="tile"><span class="tile-label">Submission token</span><span class="tile-value" id="token-countdown"></span></div>
+    <a class="tile" href="{{ url_for('submissions.show', result='waiting') }}"><span class="tile-label">In the queue</span><span class="tile-value" id="queued"></span></a>
 </div>
 <div class="queue-layout">
     <div class="queue-row">

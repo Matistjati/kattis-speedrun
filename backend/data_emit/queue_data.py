@@ -47,7 +47,9 @@ def get_queue_emission_data(earlier=False):
     }
     # Display (and the worker) process hardest-first, so keep the 10 *hardest*
     # pending submissions — ordering ascending here would drop the hard ones.
-    queued_submissions = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==False).options(*HEAVY).order_by(Submission.problem_difficulty.desc()).limit(10).all()
+    waiting = Submission.query.filter(Submission.speedrun_id==speedrun.id, Submission.judged==False)
+    data["queued"] = waiting.count()
+    queued_submissions = waiting.options(*HEAVY).order_by(Submission.problem_difficulty.desc()).limit(10).all()
 
     for submission in queued_submissions:
         sub = {

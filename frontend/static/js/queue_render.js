@@ -118,6 +118,7 @@ function renderQueue(data) {
         leaderboard.appendChild(entry);
     });
 
+    document.getElementById('queued').textContent = data["queued"];
     document.getElementById('team-total').textContent = Number(data["team_total"]).toFixed(1);
     // Count by the server's clock; the visitor's may be off.
     clock = {offset: data["now"] - Date.now(), next_token_at: data["next_token_at"], starts_at: data["starts_at"], ends_at: data["ends_at"]};
