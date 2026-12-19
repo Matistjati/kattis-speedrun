@@ -72,21 +72,21 @@ def team_status(speedrun):
     return status
 
 
-def team_warnings(submissions, status):
+def team_warnings(submissions, status, me):
     """What to know before spending time on a problem: [sentence]. Takes the newest
-    submission first, as in show_problem()."""
+    submission first, as in show_problem(). me: the username of who reads it, or None."""
     warnings = []
     if status and status['state'] == 'solved':
-        return [f"Already solved by {status['user']}. Another submission gives no points."]
+        return [f"Already solved by {'you' if status['user'] == me else status['user']}. Another submission gives no points."]
     waiting = [s for s in submissions if s['waiting']]
     for s in reversed(waiting):
         place = f"#{s['place']} in the queue" if s['place'] else 'being judged right now'
-        warnings.append(f"{s['user']} already submitted this, it's {place}.")
+        warnings.append(f"{'You' if s['user'] == me else s['user']} already submitted this, it's {place}.")
     if status and status['state'] == 'partial':
-        warnings.append(f"{status['user']} already got {status['points']:.1f} of the {status['of']:.1f} points.")
+        warnings.append(f"{'You' if status['user'] == me else status['user']} already got {status['points']:.1f} of the {status['of']:.1f} points.")
     failed = {}
     for s in submissions:
-        if s['failed']:
+        if s['failed'] and s['user'] != me:   # you know about your own
             failed.setdefault(s['user'], s['verdict'])
     if failed:
         warnings.append('Already tried by ' + ', '.join(f'{user} ({verdict})' for user, verdict in failed.items()) + '.')
@@ -145,7 +145,7 @@ def show_problem(shortname):
         .order_by(Submission.id.desc())
     ]
     status = team_status(speedrun).get(shortname)
-    warnings = team_warnings(submissions, status)
+    warnings = team_warnings(submissions, status, getattr(current_user, 'username', None))
     if request.args.get('fragment'):
         return render_template('_problem_team.html', submissions=submissions, status=status, warnings=warnings)
 
