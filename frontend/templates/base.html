@@ -12,14 +12,13 @@
 </head>
 <body>
     <nav class="navbar">
-        <a href="{{ url_for('submission_queue.show') }}">Queue</a>
-        <a href="{{ url_for('submit.show') }}">Submit</a>
-        <a href="{{ url_for('shortest_unsolved.show') }}">Shortest unsolved</a>
-        <a href="{{ url_for('history.show') }}">History</a>
+        {% for blueprint, label in [('submission_queue', 'Queue'), ('submit', 'Submit'), ('shortest_unsolved', 'Shortest unsolved'), ('history', 'History')] %}
+        <a href="{{ url_for(blueprint + '.show') }}" {% if request.blueprint == blueprint %}class="active" aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
         {% if current_user.is_authenticated %}
         <a href="{{ url_for('logout.show') }}">Log out</a>
         {% else %}
-        <a href="{{ url_for('login.show') }}">Login</a>
+        <a href="{{ url_for('login.show') }}" {% if request.blueprint == 'login' %}class="active" aria-current="page"{% endif %}>Login</a>
         {% endif %}
     </nav>
 

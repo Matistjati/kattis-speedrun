@@ -80,7 +80,7 @@ a:hover { text-decoration: underline; }
     transition: color .15s, border-color .15s;
 }
 
-.navbar a:hover {
+.navbar a:hover, .navbar a.active {
     color: var(--kattis-gold);
     text-decoration: none;
     border-bottom-color: var(--kattis-gold);
