@@ -62,6 +62,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   git push origin master
   ssh -A po 'cd ~/dev/kattis-speedrun && ./deploy.sh'
   ```
+  `./undo.sh` (on the laptop) lists, or undoes and deploys, what was changed on 19 December 2026
+  while nobody was watching (the commits between two tags).
   `deploy.sh` does `git pull --ff-only`, `pip install -r requirements.txt` into the venv,
   stops the service, runs `flask upgrade_db`, and starts it again. `instance/` (DB + secret key) and
   `.kattisrc` are gitignored, so the pull never touches the live DB or the Kattis token.
@@ -123,7 +125,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
     containers (images: `compilers/setup.sh`, run by `deploy.sh`), one at a time, also while
     there is no token. Fails open: no Docker, no image, a timeout or anything unclear, and
     Kattis decides. A stopped submission has `details.stopped_here` and a "Send to Kattis
-    anyway" button, which puts the same submission back in the queue with `details.skip_check`. Keep the versions in step
+    anyway" button, which puts the same submission back in the queue with `details.skip_check`. `details.samples` is how the samples went; a waiting
+    submission that has it isn't tested again after a restart. Keep the versions in step
     with https://open.kattis.com/languages. After changing it, replay accepted submissions
     through `run()`: none may be stopped, other than mismatches where several answers are right.
   - `make_submission.py` — `write_submission_files()` materializes a submission to disk
@@ -136,6 +139,9 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   **hardest** unjudged submissions (`order_by(problem_difficulty.desc()).limit(10)`),
   matching the worker's hardest-first judging order; with >10 pending the easy tail is
   intentionally not shown.
+  `changed` in the payload are the problems with news since the last one; pages only ask for
+  more when it concerns them (every open tab used to, on every update).
+  "Recent judged" goes by `Submission.judged_at`, which is set by itself (an event in `models.py`).
 - `backend/scraping/get_difficulty.py` — scrapes a problem's difficulty (used as the
   queue priority). Difficulty can be a single value (`"3.4"`) or a range (`"1.7 - 1.9"`);
   it returns `(max, breakpoints)`, or `None` on a bad shortname, which `/submit` rejects with
@@ -158,6 +164,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   `(verdict, cpu_time, score, details, kattis_submission_id)` (or an int = seconds until the next
   submission token), instead of acting as a CLI. `on_submitted` gets the Kattis id before
   judging starts, so the link is saved even if the app restarts meanwhile.
+- `frontend/static/js/verdicts.js` — on every page: tells you when your submissions are judged
+  (`/submissions/mine.json`); localStorage has the ids of those that were waiting.
 - `frontend/` — Jinja templates (`base.html` is the shared layout/nav) and static
   CSS/JS. `static/js/submit.js` handles drag-and-drop upload and infers shortname +
   language from filenames. `editor.js` turns its code box into an editor (CodeMirror 5 from a
