@@ -16,6 +16,12 @@ def kattis_url(submission):
         return None
     return f"https://open.kattis.com/submissions/{submission.submission_id}"
 
+def verdict_name(submission):
+    """The verdict to display. Kattis calls a partial score plain "Accepted"."""
+    if submission.score is not None and 0 < submission.score < 100:
+        return "Partially Accepted"
+    return submission.status.value
+
 def get_leaderboard(speedrun_id):
     """``[(username, score)]``, best first, for one speedrun."""
     submission_with_ranks = (
@@ -86,7 +92,7 @@ def get_queue_emission_data():
             "user_name": User.query.get(submission.user_id).username,
             "submitted_at": _local_time(submission.time),
             "problem_difficulty": submission.problem_difficulty,
-            "verdict": submission.status.value,
+            "verdict": verdict_name(submission),
             "run_time": submission.run_time,
             "score": submission.score,
             "kattis_url": kattis_url(submission),

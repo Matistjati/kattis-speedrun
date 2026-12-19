@@ -4,6 +4,7 @@
 
 const VERDICT_ABBR = {
     'Accepted': 'AC',
+    'Partially Accepted': 'PAC',
     'Wrong Answer': 'WA',
     'Time Limit Exceeded': 'TLE',
     'Run Time Error': 'RTE',
