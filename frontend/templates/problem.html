@@ -27,7 +27,7 @@
         {% include '_submit_form.html' %}
     </section>
     {% endif %}
-    <section id="problem-team" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</section>
+    <section id="problem-team" data-problem="{{ shortname }}" data-url="{{ url_for('problems.show_problem', shortname=shortname, fragment=1) }}">{% include '_problem_team.html' %}</section>
     {% if statement and statement.attachments %}
     <section>
         <h2>Attachments</h2>

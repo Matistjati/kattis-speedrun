@@ -3,6 +3,7 @@ from backend.extensions import socketio
 from backend.scoring import Standings, epoch_ms
 from datetime import datetime, timezone
 from sqlalchemy.orm import defer
+import threading
 from zoneinfo import ZoneInfo
 
 STOCKHOLM = ZoneInfo("Europe/Stockholm")
@@ -95,5 +96,34 @@ def get_queue_emission_data(earlier=False):
 
     return data
 
+_emitting = threading.Lock()
+_last_sent = None   # (speedrun id, what _problem_states() gave)
+
+def _problem_states(speedrun):
+    """{shortname: everything the pages show about the team's submissions to it}"""
+    rows = (Submission.query
+            .with_entities(Submission.id, Submission.problem_shortname, Submission.judged, Submission.status,
+                           Submission.score, Submission.submission_id, Submission.problem_difficulty)
+            .filter(Submission.speedrun_id == speedrun.id).order_by(Submission.id).all())
+    # In the order of get_top_submission()
+    waiting = sorted((s for s in rows if not s.judged), key=lambda s: (s.submission_id is None, -s.problem_difficulty, s.id))
+    place = {s.id: number for number, s in enumerate(waiting)}
+    states = {}
+    for s in rows:
+        states.setdefault(s.problem_shortname, []).append((s.id, s.status, s.score, s.submission_id, place.get(s.id)))
+    return states
+
 def emit_update_queue():
-    socketio.emit('queue_data', get_queue_emission_data())
+    """Tells everyone. `changed` are the problems for which something is different since the
+    last time, so that a page doesn't have to ask for news when there are none. Without it
+    (the first time) anything can be."""
+    global _last_sent
+    with _emitting:
+        speedrun = current_speedrun()
+        states = _problem_states(speedrun)
+        data = get_queue_emission_data()
+        if _last_sent and _last_sent[0] == speedrun.id:
+            before = _last_sent[1]
+            data['changed'] = [name for name in states.keys() | before.keys() if states.get(name) != before.get(name)]
+        _last_sent = speedrun.id, states
+        socketio.emit('queue_data', data)

@@ -23,7 +23,7 @@ from backend.model.submission_result import submission_result
 from backend.model.problems import problems
 from backend.model.settings import settings
 from backend.model.submissions import submissions
-from backend.data_emit.queue_data import STOCKHOLM, emit_update_queue
+from backend.data_emit.queue_data import STOCKHOLM, get_queue_emission_data
 
 
 def load_secret_key(app):
@@ -182,7 +182,7 @@ def on_connect():
 
 @socketio.on('get_queue_data')
 def get_queue_data():
-    emit_update_queue()
+    emit('queue_data', get_queue_emission_data())   # only to who asks
 
 
 

@@ -119,8 +119,9 @@ export function scrollingRows(body, more, row) {
 // Calls back with the team's status when it changed.
 export function statusUpdates(url, status, changed) {
     let last = JSON.stringify(status);
-    return async () => {
+    return async (data) => {
         refreshOpenResult();
+        if (data.changed?.length === 0) return;
         try {
             const reply = await fetch(url);
             if (!reply.ok) return;

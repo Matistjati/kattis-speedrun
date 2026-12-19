@@ -45,7 +45,7 @@ async function update() {
 }
 
 // Also on every (re)connection, for what happened without one.
-connectSocket([['queue_data', update], ['connect', update], ['submission_progress', showProgress]]);
+connectSocket([['queue_data', ({changed}) => { if (changed?.includes(team.dataset.problem) ?? true) update(); }], ['connect', update], ['submission_progress', showProgress]]);
 
 for (const pre of document.querySelectorAll('.problembody table.sample pre')) {
     const box = document.createElement('div');

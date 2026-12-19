@@ -122,7 +122,7 @@ async function refresh(everything = false) {
     } catch { /* the next update tries again */ }
 }
 
-const socket = connectSocket([['queue_data', () => refresh()], ['submission_progress', showProgress]]);
+const socket = connectSocket([['queue_data', ({changed}) => { if (changed?.length !== 0) refresh(); }], ['submission_progress', showProgress]]);
 // Also after a lost connection; something may have happened meanwhile.
 let connected = false;
 socket.on('connect', () => { refresh(connected); connected = true; });
