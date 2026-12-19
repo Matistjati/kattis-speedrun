@@ -441,16 +441,15 @@ form[action="/login"] .form-control { flex: 1; }
 .test-bad { background: #c8260e; color: #fff; font-weight: 700; }
 .test-skipped { border-color: var(--border); color: var(--muted); }
 
-.feedback {
-    max-height: 320px;
-    margin: 0;
-    padding: 12px;
-    overflow: auto;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: #fafafb;
-    font: 13px/1.45 "Ubuntu Mono", ui-monospace, monospace;
-}
+.hints { margin: 0 0 12px; padding-left: 20px; }
+.hint-case { margin-bottom: 8px; }
+.hint-case summary { padding: 4px 0 8px; font-weight: 500; cursor: pointer; }
+/* Your output next to the reference answer, everything else full width. */
+.hint-sections { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.hint-sections .source { grid-column: 1 / -1; align-self: start; }
+.hint-sections .source.half { grid-column: auto; }
+.hint-sections pre { max-height: 240px; }
+@media (max-width: 560px) { .hint-sections .source.half { grid-column: 1 / -1; } }
 
 .source { margin-bottom: 12px; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
 .source-head {

@@ -1,4 +1,10 @@
 {# One submission's result: a page of its own, and the contents of the dialog. #}
+{% macro code_box(title, text) %}
+<div class="source {{ 'half' if title in ('Your output', 'Reference answer') }}">
+    <div class="source-head"><span>{{ title }}</span><button type="button" class="copy-code">Copy</button></div>
+    <pre><code>{{ text }}</code>{% if not text.strip() %}<span class="muted">(empty)</span>{% endif %}</pre>
+</div>
+{% endmacro %}
 <div class="result" {% if not s.judged %}data-pending{% endif %}>
     <h2>{{ s.problem_shortname }} <span class="result-verdict {% if result %}verdict-{{ result }}{% endif %}">{{ verdict }}</span></h2>
     <p class="muted">{{ s.user.username }} · {{ time }} · {{ s.language }}</p>
@@ -33,25 +39,36 @@
     {% endfor %}
     {% elif not s.judged %}
     <p class="muted">No verdict yet.</p>
-    {% elif sent and not feedback and not s.message %}
+    {% elif sent and not has_hints and not s.message %}
     <p class="muted">No test case results are saved for this submission.</p>
     {% endif %}
 
     {% if feedback %}
     <h3>Output from Kattis</h3>
-    <pre class="feedback">{{ feedback }}</pre>
+    {{ code_box('Compiler output', feedback) }}
     {% endif %}
 
-    <h3>Source code</h3>
-    {% if files is none %}
-    <p class="muted"><a href="{{ url_for('login.show') }}">Log in</a> to see the code.</p>
-    {% else %}
-    {% for name, code in files %}
-    <div class="source">
-        <div class="source-head"><span>{{ name }}</span><button type="button" class="copy-code">Copy</button></div>
-        <pre><code>{{ code }}</code></pre>
+    {% if hints %}
+    <h3>Debugging hints</h3>
+    {% if hints.general %}
+    <ul class="hints">
+        {% for hint in hints.general %}<li>{{ hint }}</li>{% endfor %}
+    </ul>
+    {% endif %}
+    {% for case in hints.cases %}
+    {% if case.title %}<details class="hint-case" {% if loop.first %}open{% endif %}><summary>{{ case.title }}</summary>{% endif %}
+    <div class="hint-sections">
+        {% for section in case.sections %}{{ code_box(section.title, section.text) }}{% endfor %}
     </div>
+    {% if case.title %}</details>{% endif %}
     {% endfor %}
+    {% endif %}
+
+    {% if files is none %}
+    <p class="muted"><a href="{{ url_for('login.show') }}">Log in</a> to see the {{ 'debugging hints and the ' if has_hints }}code.</p>
+    {% else %}
+    <h3>Source code</h3>
+    {% for name, code in files %}{{ code_box(name, code) }}{% endfor %}
     {% endif %}
 
     <p class="result-links">

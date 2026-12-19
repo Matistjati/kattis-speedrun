@@ -346,7 +346,8 @@ def color(s, c):
 
 def judgement_details(status):
     """What Kattis shows about a finished submission besides the verdict:
-    {'tests': [result or None if it wasn't run, ...], 'feedback': compiler output or ''}."""
+    {'tests': [result or None if it wasn't run, ...], 'feedback': compiler output or ''}.
+    show_judgement() adds 'hints', see parse_hints()."""
     tests = [None if title.endswith('not checked') else title.split(': ', 1)[-1]
              for title in re.findall(r'title="(Test case [^"]*)"', status.get('row_html') or '')]
     feedback = ''
@@ -355,6 +356,43 @@ def judgement_details(status):
         blocks = root.findall('.//pre') or [root]
         feedback = '\n'.join(block.text_content().strip() for block in blocks)
     return {'tests': tests, 'feedback': feedback[:20000]}
+
+
+def _clip(text, limit=20000):
+    return text if len(text) <= limit else text[:limit] + '\n... (cut off)'
+
+
+def parse_hints(page):
+    """The "Debugging hints" tab of a submission's page on Kattis, or None without one.
+
+    Returns {'general': [hint, ...], 'cases': [{'title': 'Test case 1/64' or '',
+    'sections': [{'title': 'Your output', 'text': ...}, ...]}, ...]}.
+    """
+    found = fragment_fromstring(page, create_parent=True).xpath('//*[@id="debugging_hints"]')
+    if not found:
+        return None
+    root = found[0]
+    cases = []
+    for box in root.xpath('.//*[contains(@class, "problem_input") and not(contains(@class, "problem_input_source"))]'):
+        # What isn't about certain test cases, like compiler output, has no case.
+        case = box.xpath('ancestor::*[@data-testcase-key][1]')
+        title = case[0].xpath('string(.//h2)').strip().rstrip(':') if case else ''
+        if not cases or cases[-1]['title'] != title:
+            cases.append({'title': title, 'sections': []})
+        # Leaves out the marker for a missing final newline.
+        source = box.xpath('.//*[contains(@class, "problem_input_source")]')
+        cases[-1]['sections'].append({
+            'title': box.xpath('string(preceding::h3[1])').strip(),
+            'text': _clip((source[0] if source else box).text_content()),
+        })
+    general = [' '.join(li.text_content().split()) for li in root.xpath('.//ul/li')]
+    return {'general': general, 'cases': cases} if general or cases else None
+
+
+def get_hints(submission_url, cookies):
+    reply = requests.get(submission_url, cookies=cookies, headers=_HEADERS, timeout=10)
+    reply.raise_for_status()
+    return parse_hints(reply.text)
 
 
 def show_judgement(submission_url, login_reply):
@@ -433,6 +471,11 @@ def show_judgement(submission_url, login_reply):
                 # Nice to have; never worth losing a verdict over.
                 print(f"Couldn't read the details: {err!r}")
                 details = None
+            if details and not (success and score in ('', '100')):
+                try:
+                    details['hints'] = get_hints(submission_url, login_reply.cookies)
+                except Exception as err:
+                    print(f"Couldn't read the debugging hints: {err!r}")
             return (_STATUS_MAP.get(status_id, f'Unknown status {status_id}'), cpu_time.replace("\xa0s", '').replace("s", ""), score, details)
 
         time.sleep(0.25)

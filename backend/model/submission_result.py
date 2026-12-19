@@ -29,6 +29,13 @@ def show(submission_id):
 
     details = json.loads(submission.details) if submission.details else {}
     tests = details.get('tests') or []
+    # The page is public, the code is only for participants. Stack traces and
+    # compiler output quote it.
+    participant = current_user.is_authenticated
+    hints = details.get('hints') or {}
+    feedback = details.get('feedback')
+    if any(section['title'] == 'Compiler output' for case in hints.get('cases', []) for section in case['sections']):
+        feedback = None   # it's the same
     template = '_submission_result.html' if request.args.get('fragment') else 'submission_result.html'
     return render_template(
         template,
@@ -39,9 +46,10 @@ def show(submission_id):
         points=points_of(submission) if submission.judged else None,
         tests=tests,
         passed=sum(test == 'Accepted' for test in tests),
-        feedback=details.get('feedback'),
+        feedback=feedback if participant else None,
+        hints=hints if participant else None,
+        has_hints=bool(hints or feedback),
         sent=submission.status != Status.ALREADY_SOLVED,
         kattis_url=kattis_url(submission),
-        # The page is public, the code is only for participants.
-        files=_source_files(submission) if current_user.is_authenticated else None,
+        files=_source_files(submission) if participant else None,
     )
