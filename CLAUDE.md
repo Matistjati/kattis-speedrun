@@ -174,6 +174,8 @@ Deployed on the `po` host (`webmaster@37.152.61.245`, alias `po` in `~/.bashrc`)
   menu (kept with the draft). After changing its patterns, try it on the submissions in the DB. `static/js/queue_render.js` draws the
   queue/leaderboard: once inline from the data `/queue` is served with (so reloads don't
   flash empty tables), then on every socket update via `queue.js`. `chart.js` draws the points chart.
+  The gifs are muted WebM videos in `static/img`: add one to the list in `base.html`, and `gifs.js`
+  finds room for it.
   Usernames and messages are user input: go through `escapeHtml()` / `textContent`.
 
 ## Gotchas / conventions

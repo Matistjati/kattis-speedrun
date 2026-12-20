@@ -685,74 +685,18 @@ button.plain:hover { background: #ececf2; }
 
 /* ── "Lock in" cats and others (fixed at the bottom of every page). Muted videos, a
    tenth of the size of a gif ── */
-.lock-in-gif {
-    /* As wide as the room next to the page (and a scrollbar), up to 160px, and not so large that
-       the highest stack, the left one, gets to the menu. */
-    --width: min(160px, (100vw - 15px - var(--page)) / 2 - 24px, (100vh - 134px) * 160 / 909);
+.gif {
+    /* Until gifs.js has placed it. */
+    display: none;
     position: fixed;
-    right: 12px;
-    bottom: 12px;
-    width: var(--width);
     height: auto;
     z-index: 100;
     border-radius: var(--radius);
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
     pointer-events: none;
 }
-/* A stack in each corner, about equally high. In the calculations are the shapes of those below:
-   153, 224, 160, 202 and 160 high on the right, 90, 128, 112, 287 and 292 on the left, when 160
-   wide. */
-.lock-in-go-shower { bottom: calc(24px + var(--width) * 153 / 160); }
-.lock-in-lock-in-turtle { bottom: calc(36px + var(--width) * 377 / 160); }
-.lock-in-silly-cat { bottom: calc(48px + var(--width) * 537 / 160); }
-.lock-in-good-boy { bottom: calc(60px + var(--width) * 739 / 160); }
-.lock-in-intel-stare, .lock-in-cat-drilling, .lock-in-duck-fan,
-.lock-in-greedy-kitten, .lock-in-cat-bottle { right: auto; left: 12px; }
-.lock-in-cat-drilling { bottom: calc(24px + var(--width) * 90 / 160); }
-.lock-in-duck-fan { bottom: calc(36px + var(--width) * 218 / 160); }
-.lock-in-greedy-kitten { bottom: calc(48px + var(--width) * 330 / 160); }
-.lock-in-cat-bottle { bottom: calc(60px + var(--width) * 617 / 160); }
-/* Without that room (see --page) they cover some of the page: a narrow column next to the Submit
-   button, and side by side on the left, to leave more of the text. */
-@media (max-width: 1434px) {
-    .lock-in-gif { --width: 120px; }
-    .lock-in-intel-stare { width: 178px; }
-    .lock-in-cat-drilling { right: 12px; left: auto; bottom: 12px; }
-    .lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
-    .lock-in-go-shower { right: auto; left: 198px; bottom: 12px; width: 71px; }
-    .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
-    .lock-in-greedy-kitten { left: 385px; bottom: 12px; width: 56px; }
-    .lock-in-duck-fan { right: auto; left: 449px; bottom: 12px; width: 100px; }
-    .lock-in-silly-cat { right: auto; left: 557px; bottom: 12px; width: 79px; }
-    .lock-in-cat-bottle { left: 644px; bottom: 12px; width: 55px; }
-    .lock-in-good-boy { right: auto; left: 277px; bottom: 120px; width: 100px; }
-}
-@media (max-width: 1504px) {
-    main.queue-page ~ .lock-in-gif { --width: 120px; }
-    main.queue-page ~ .lock-in-intel-stare { width: 178px; }
-    main.queue-page ~ .lock-in-cat-drilling { right: 12px; left: auto; bottom: 12px; }
-    main.queue-page ~ .lock-in-idiot-cat { bottom: calc(24px + var(--width) * 128 / 160); }
-    main.queue-page ~ .lock-in-go-shower { right: auto; left: 198px; bottom: 12px; width: 71px; }
-    main.queue-page ~ .lock-in-lock-in-turtle { right: auto; left: 277px; bottom: 12px; width: 100px; }
-    main.queue-page ~ .lock-in-greedy-kitten { left: 385px; bottom: 12px; width: 56px; }
-    main.queue-page ~ .lock-in-duck-fan { right: auto; left: 449px; bottom: 12px; width: 100px; }
-    main.queue-page ~ .lock-in-silly-cat { right: auto; left: 557px; bottom: 12px; width: 79px; }
-    main.queue-page ~ .lock-in-cat-bottle { left: 644px; bottom: 12px; width: 55px; }
-    main.queue-page ~ .lock-in-good-boy { right: auto; left: 277px; bottom: 120px; width: 100px; }
-}
-@media (max-width: 1399px) { main:has(.problem-page) ~ .lock-in-gif { --width: 100px; } }
-/* Here the column would cover the Submit button. */
-@media (max-width: 1279px) {
-    main:has(.problem-page) ~ .lock-in-cat-drilling { right: auto; left: 12px; bottom: 120px; }
-    main:has(.problem-page) ~ .lock-in-idiot-cat { right: auto; left: 120px; bottom: 120px; }
-}
-/* The row would reach the column on the right. */
-@media (max-width: 859px) {
-    .lock-in-silly-cat, main.queue-page ~ .lock-in-silly-cat { left: 449px; bottom: 90px; }
-    .lock-in-cat-bottle, main.queue-page ~ .lock-in-cat-bottle { left: 385px; bottom: 120px; }
-}
 /* They would cover the text on a phone. */
-@media (max-width: 700px) { .lock-in-gif { display: none; } }
+@media (max-width: 700px) { .gif { display: none !important; } }
 
 /* ── Flash messages ─────────────────────────────────── */
 .flashes {
