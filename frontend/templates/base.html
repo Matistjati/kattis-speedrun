@@ -45,7 +45,7 @@
     <script type="module" src="{{ url_for('static', filename='js/verdicts.js') }}"></script>
     {% endif %}
     {# The height is for a width of 160; gifs.js places them. #}
-    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90), ('go-shower', 224), ('idiot-cat', 153), ('lock-in-turtle', 160), ('greedy-kitten', 287), ('duck-fan', 112), ('silly-cat', 202), ('cat-bottle', 292), ('good-boy', 160), ('pls-send-testcase', 171), ('violence-cat', 207)] %}
+    {% for name, height in [('cat-drilling', 128), ('intel-stare', 90), ('go-shower', 224), ('idiot-cat', 153), ('lock-in-turtle', 160), ('greedy-kitten', 287), ('duck-fan', 112), ('silly-cat', 202), ('cat-bottle', 292), ('good-boy', 160), ('pls-send-testcase', 171), ('violence-cat', 207), ('three-hours-of-sleep', 253)] %}
     <video class="gif" src="{{ url_for('static', filename='img/' ~ name ~ '.webm') }}" width="160" height="{{ height }}" autoplay loop muted playsinline disablepictureinpicture aria-hidden="true"></video>
     {% endfor %}
     <script src="{{ url_for('static', filename='js/gifs.js') }}"></script>
