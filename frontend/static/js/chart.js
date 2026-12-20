@@ -91,7 +91,9 @@ function drawPointsChart(container, chart) {
     svg.append(svgElement('circle', {class: 'chart-dot', cx: x(end), cy: lastY, r: 4}));
     svg.append(svgElement('text', {class: 'chart-label', x: x(end) + 8, y: lastY + 4}, last[1].toFixed(1)));
 
-    // Crosshair and tooltip, snapping to the nearest gain.
+    // Crosshair and tooltip. They follow the pointer, also where nothing was gained for long,
+    // and snap to a gain close to it.
+    const SNAP = 5;
     const crosshair = svgElement('line', {class: 'chart-crosshair', y1: margin.top, y2: height - margin.bottom, visibility: 'hidden'});
     const marker = svgElement('circle', {class: 'chart-dot', r: 4, visibility: 'hidden'});
     svg.append(crosshair, marker);
@@ -100,14 +102,15 @@ function drawPointsChart(container, chart) {
     tooltip.hidden = true;
 
     let selected = null;
-    const select = (index) => {
+    // The gain at `index`, or a time after it and before the next one; -1 is before the first.
+    const select = (index, t = events[index]?.[0]) => {
         selected = index;
         const visibility = index === null ? 'hidden' : 'visible';
         crosshair.setAttribute('visibility', visibility);
         marker.setAttribute('visibility', visibility);
         tooltip.hidden = index === null;
         if (index === null) return;
-        const [t, total, user, problem, gain] = events[index];
+        const [gainedAt, total, user, problem, gain] = events[index] ?? [t, 0];
         crosshair.setAttribute('x1', x(t));
         crosshair.setAttribute('x2', x(t));
         marker.setAttribute('cx', x(t));
@@ -115,7 +118,7 @@ function drawPointsChart(container, chart) {
         const value = document.createElement('strong');
         value.textContent = `${total.toFixed(1)} points`;
         const detail = document.createElement('div');
-        detail.textContent = `${gain >= 0 ? '+' : ''}${gain.toFixed(1)} ${user} · ${problem}`;
+        if (index >= 0) detail.textContent = `${gain >= 0 ? '+' : ''}${gain.toFixed(1)} ${user} · ${problem}${t === gainedAt ? '' : ` at ${CHART_TIME.format(gainedAt)}`}`;
         const when = document.createElement('div');
         when.className = 'muted';
         when.textContent = `${CHART_DATE.format(t)} ${CHART_TIME.format(t)}`;
@@ -134,7 +137,10 @@ function drawPointsChart(container, chart) {
         events.forEach((e, i) => {
             if (Math.abs(x(e[0]) - pointer) < Math.abs(x(events[nearest][0]) - pointer)) nearest = i;
         });
-        select(nearest);
+        if (Math.abs(x(events[nearest][0]) - pointer) <= SNAP) return select(nearest);
+        const t = start + (pointer - margin.left) / (width - margin.left - margin.right) * (end - start);
+        const then = Math.min(end, Math.max(start, t));
+        select(events.findLastIndex((e) => e[0] <= then), then);
     });
     svg.addEventListener('pointerleave', () => select(null));
     svg.addEventListener('blur', () => select(null));
